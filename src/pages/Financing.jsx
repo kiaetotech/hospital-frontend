@@ -118,6 +118,16 @@ const Financing = () => {
     }
    }, []);
 
+  // Auto-refresh the notification history panel every 60s so new
+  // lifecycle notifications appear without clicking "↻ Refresh".
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const notifInterval = setInterval(() => {
+      fetchRealNotifications();
+    }, 60000);
+    return () => clearInterval(notifInterval);
+  }, [isLoggedIn]);
+
   // Fetch offers/agreements/refunds when tab + app are selected
   useEffect(() => {
     if (activeTab === 'offers' && selectedApplication?.applicationId) {
