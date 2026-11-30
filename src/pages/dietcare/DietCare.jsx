@@ -190,19 +190,24 @@ export default function DietCare() {
     <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(300px,.8fr)',gap:20}}>
       <section style={card}><h2>1. Your nutrition profile</h2>
         <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12}}>
-          {[['age','Age'],['heightCm','Height (cm)'],['weightKg','Weight (kg)'],['targetWeightKg','Target weight (kg)'],['targetDate','Target date'],['budgetPerDay','Budget/day (₹)']].map(([k,l])=><label key={k}>{l}
-<input
-  value={
-    k === 'targetDate' && profile[k]
-      ? String(profile[k]).slice(0, 10)
-      : profile[k] || ''
-  }
-  onChange={e => update(k, e.target.value)}
-  type={k === 'targetDate' ? 'date' : 'number'}
-  min={k === 'targetWeightKg' ? 20 : undefined}
-  style={input}
-/>
-Kg'?20:undefined} style={input}/></label>)}
+          
+{[['age','Age'],['heightCm','Height (cm)'],['weightKg','Weight (kg)'],['targetWeightKg','Target weight (kg)'],['targetDate','Target date'],['budgetPerDay','Budget/day (₹)']].map(([k,l]) => (
+  <label key={k}>
+    {l}
+    <input
+      value={
+        k === 'targetDate' && profile[k]
+          ? String(profile[k]).slice(0, 10)
+          : profile[k] || ''
+      }
+      onChange={e => update(k, e.target.value)}
+      type={k === 'targetDate' ? 'date' : 'number'}
+      min={k === 'targetWeightKg' ? 20 : undefined}
+      style={input}
+    />
+  </label>
+))}
+
           <label>Sex<select value={profile.sex} onChange={e=>update('sex',e.target.value)} style={input}><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
           <label>Activity<select value={profile.activityLevel} onChange={e=>update('activityLevel',e.target.value)} style={input}><option value="sedentary">Sedentary</option><option value="light">Light</option><option value="moderate">Moderate</option><option value="high">High</option></select></label>
           <label>Goal<select value={profile.goal} onChange={e=>update('goal',e.target.value)} style={input}><option value="general_wellness">General wellness</option><option value="weight_loss">Weight loss</option><option value="weight_gain">Weight gain</option><option value="weight_maintenance">Weight maintenance</option><option value="cholesterol">Cholesterol</option><option value="fitness">Fitness</option><option value="disease_management">Health condition nutrition</option></select></label>
