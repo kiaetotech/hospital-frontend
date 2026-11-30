@@ -546,4 +546,161 @@ export const employeeBookService = (data) => {
   return api.post('/employee/book', data, { headers: { Authorization: `Bearer ${token}` } });
 };
 
+// ============================================
+// DIETCARE - PATIENT / NUTRITION
+// ============================================
+
+export const getDietCareProfile = () => api.get('/dietcare/profile');
+export const saveDietCareProfile = (data) => api.put('/dietcare/profile', data);
+export const startDietCareTrial = () => api.post('/dietcare/membership/trial');
+export const generateDietCarePlan = (data) => api.post('/dietcare/generate-plan', data);
+export const getLatestDietCarePlan = () => api.get('/dietcare/plans/latest');
+export const changeDietCareMeal = (planId, data) => api.post(`/dietcare/plans/${planId}/change-meal`, data);
+export const trackDietCareDay = (data) => api.post('/dietcare/track', data);
+export const getDietCareProgress = () => api.get('/dietcare/progress');
+export const getDietCareMembership = () => api.get('/dietcare/membership');
+export const createDietCareMembershipOrder = (plan) => api.post('/dietcare/membership/order', { plan });
+export const verifyDietCareMembership = (data) => api.post('/dietcare/membership/verify', data);
+
+const dietCareAdminConfig = () => ({
+  headers: {
+    Authorization: `Bearer ${localStorage.getItem('adminToken') || localStorage.getItem('token') || ''}`
+  }
+});
+
+export const getDietCarePendingReviews = () =>
+  api.get('/dietcare/review/pending', dietCareAdminConfig());
+
+export const reviewDietCarePlan = (planId, data) =>
+  api.put(`/dietcare/review/${planId}`, data, dietCareAdminConfig());
+
+export const rateDietCarePlan = (data) => api.post('/dietcare/rating', data);
+export const sendDietCareFeedback = (data) => api.post('/dietcare/feedback', data);
+export const getMyDietCareFeedback = () => api.get('/dietcare/feedback/mine');
+export const submitDietCareComplaint = (data) => api.post('/dietcare/complaints', data);
+export const getMyDietCareComplaints = () => api.get('/dietcare/complaints/mine');
+
+export const getDietCareFoods = (q = '', params = {}) =>
+  api.get('/dietcare/foods', {
+    params: { ...(q ? { q } : {}), ...params }
+  });
+
+export const getDietCareAdminFoods = (params = {}) =>
+  api.get('/dietcare/admin/foods', { params, ...dietCareAdminConfig() });
+
+export const verifyDietCareFood = (id, data) =>
+  api.put(`/dietcare/admin/foods/${id}/verification`, data, dietCareAdminConfig());
+
+export const createDietCareAdminFood = (data) =>
+  api.post('/dietcare/admin/foods', data, dietCareAdminConfig());
+
+export const updateDietCareAdminFood = (id, data) =>
+  api.put(`/dietcare/admin/foods/${id}`, data, dietCareAdminConfig());
+
+export const deactivateDietCareAdminFood = (id) =>
+  api.delete(`/dietcare/admin/foods/${id}`, dietCareAdminConfig());
+
+export const updateDietCareAdminPromotion = (id, data) =>
+  api.put(`/dietcare/admin/promotions/${id}`, data, dietCareAdminConfig());
+
+export const getDietCareHomeFoodCatalog = () =>
+  api.get('/dietcare/home-food-catalog');
+
+export const getDietCareNutritionTargets = () =>
+  api.get('/dietcare/nutrition-targets');
+
+export const runDietCareSafetyCheck = (data) =>
+  api.post('/dietcare/safety-check', data);
+
+export const getDietCarePromotions = (params = {}) =>
+  api.get('/dietcare/promotions', { params });
+
+export const createDietCareAdminPromotion = (data) =>
+  api.post('/dietcare/admin/promotions', data, dietCareAdminConfig());
+
+export const getDietCareAdminPromotions = () =>
+  api.get('/dietcare/admin/promotions', dietCareAdminConfig());
+
+export const getDietCareAdminReviewers = () =>
+  api.get('/dietcare/admin/reviewers', dietCareAdminConfig());
+
+export const createDietCareAdminReviewer = (data) =>
+  api.post('/dietcare/admin/reviewers', data, dietCareAdminConfig());
+
+export const updateDietCareAdminReviewer = (id, data) =>
+  api.put(`/dietcare/admin/reviewers/${id}`, data, dietCareAdminConfig());
+
+export const getDietCareAdminReport = () =>
+  api.get('/dietcare/admin/reports', dietCareAdminConfig());
+
+export const getDietCareAdminFeedback = () =>
+  api.get('/dietcare/admin/feedback', dietCareAdminConfig());
+
+export const updateDietCareAdminFeedback = (id, data) =>
+  api.put(`/dietcare/admin/feedback/${id}`, data, dietCareAdminConfig());
+
+export const getDietCareAdminComplaints = () =>
+  api.get('/dietcare/admin/complaints', dietCareAdminConfig());
+
+export const updateDietCareAdminComplaint = (id, data) =>
+  api.put(`/dietcare/admin/complaints/${id}`, data, dietCareAdminConfig());
+
+export const getDietCareAdminMemberships = () =>
+  api.get('/dietcare/admin/memberships', dietCareAdminConfig());
+
+export const refundDietCareAdminMembership = (id, data = {}) =>
+  api.post(`/dietcare/admin/memberships/${id}/refund`, data, dietCareAdminConfig());
+
+// ============================================
+// DIETCARE - NUTRITIONIST CONSULTATIONS
+// ============================================
+
+export const getDietCareAdminNutritionists = () =>
+  api.get('/dietcare/consultations/admin/providers');
+
+export const createDietCareAdminNutritionist = (data) =>
+  api.post('/dietcare/consultations/admin/providers', data);
+
+export const updateDietCareAdminNutritionist = (id, data) =>
+  api.put(`/dietcare/consultations/admin/providers/${id}`, data);
+
+export const getDietCareAdminConsultationBookings = () =>
+  api.get('/dietcare/consultations/admin/bookings');
+
+export const getDietCareNutritionistProfile = () =>
+  api.get('/dietcare/consultations/provider/profile');
+
+export const saveDietCareNutritionistProfile = (data) =>
+  api.post('/dietcare/consultations/provider/profile', data);
+
+export const updateDietCareNutritionistAvailability = (data) =>
+  api.put('/dietcare/consultations/provider/availability', data);
+
+export const getDietCareNutritionistBookings = () =>
+  api.get('/dietcare/consultations/provider/bookings');
+
+export const completeDietCareNutritionistBooking = (id) =>
+  api.post(`/dietcare/consultations/provider/complete/${id}`);
+
+export const searchDietCareNutritionists = (params = {}) =>
+  api.get('/dietcare/consultations/search', { params });
+
+export const getDietCareNutritionistSlots = (id) =>
+  api.get(`/dietcare/consultations/${id}/slots`);
+
+export const bookDietCareConsultation = (data) =>
+  api.post('/dietcare/consultations/book', data);
+
+export const verifyDietCareConsultation = (data) =>
+  api.post('/dietcare/consultations/verify', data);
+
+export const getMyDietCareConsultations = () =>
+  api.get('/dietcare/consultations/mine/bookings');
+
+export const cancelDietCareConsultation = (id) =>
+  api.post(`/dietcare/consultations/${id}/cancel`);
+
+export const rateDietCareConsultation = (id, data) =>
+  api.post(`/dietcare/consultations/${id}/rating`, data);
+
 export default api;

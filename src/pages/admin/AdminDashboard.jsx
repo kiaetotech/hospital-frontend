@@ -292,6 +292,26 @@ const AdminDashboard = () => {
         <button onClick={() => navigate('/admin/ambulance')} style={{ backgroundColor: '#f59e0b', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>🚑 Ambulance</button>
         <button onClick={() => navigate('/admin/caregivers')} style={{ backgroundColor: '#8b5cf6', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>🏠 Caregivers</button>
         <button onClick={() => navigate('/admin/financing')} style={{ backgroundColor: '#059669', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>💰 Financing</button>
+	
+        <button onClick={() => navigate('/admin/financing')} style={{ backgroundColor: '#059669', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>💰 Financing</button>
+
+        {/* NEW: DietCare Admin Button */}
+        <button
+          onClick={() => navigate('/admin/dietcare')}
+          style={{
+            backgroundColor: '#0f766e',
+            color: 'white',
+            padding: '0.5rem 1rem',
+            borderRadius: '0.5rem',
+            border: 'none',
+            cursor: 'pointer'
+          }}
+        >
+          🥗 DietCare
+        </button>
+
+        <button onClick={() => navigate('/admin/users')} style={{ backgroundColor: '#4b5563', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>👥 Users</button>
+
         <button onClick={() => navigate('/admin/users')} style={{ backgroundColor: '#4b5563', color: 'white', padding: '0.5rem 1rem', borderRadius: '0.5rem', border: 'none', cursor: 'pointer' }}>👥 Users</button>
       </div>
 

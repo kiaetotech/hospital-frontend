@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  FaHospital, FaAmbulance, FaShieldAlt, FaLeaf, FaSpa,
+  FaHospital, FaAmbulance, FaShieldAlt, FaLeaf, FaSpa, FaUtensils,
   FaUserMd, FaMoneyBillWave, FaVideo, FaBuilding, FaFlask,
   FaBrain, FaSearch, FaUser, FaUserTie, FaLock,
   FaBars, FaTimes, FaChevronDown, FaStar, FaArrowRight,
@@ -54,6 +54,7 @@ const HomePage = () => {
     { id: 'diagnostics', icon: <FaFlask />, label: 'Lab Tests & Packages', desc: '1,000+ Tests', color: '#06b6d4', bg: '#ecfeff', path: '/diagnostics' },
     { id: 'ayurveda', icon: <FaSpa />, label: 'Ayurveda & Wellness', desc: '450+ Doctors', color: '#8b5cf6', bg: '#f5f3ff', path: '/ayurveda' },
     { id: 'homeopathy', icon: <FaLeaf />, label: 'Homeopathy Care', desc: '300+ Doctors', color: '#059669', bg: '#ecfdf5', path: '/homeopathy' },
+    { id: 'dietcare', icon: <FaUtensils />, label: 'DietCare', desc: 'Personalized Nutrition', color: '#0f766e', bg: '#f0fdfa', path: '/dietcare' },
     { id: 'mentalhealth', icon: <FaBrain />, label: 'Mental Wellness', desc: '150+ Therapists', color: '#8b5cf6', bg: '#f5f3ff', path: '/mentalhealth' },
     { id: 'homecare', icon: <FaUserMd />, label: 'Home Care', desc: '200+ Caregivers', color: '#ec4899', bg: '#fdf2f8', path: '/caregivers' },
     { id: 'insurance', icon: <FaShieldAlt />, label: 'Health Insurance', desc: 'Compare & Buy', color: '#10b981', bg: '#ecfdf5', path: '/insurance' },
@@ -117,6 +118,15 @@ const HomePage = () => {
         navigate(`/ambulance`);
       } else if (q.includes('caregiver') || q.includes('nurse') || q.includes('home care') || q.includes('attendant')) {
         navigate(`/caregivers${loc ? `?city=${encodeURIComponent(loc)}` : ''}`);
+      } else if (
+        q.includes('dietcare') ||
+        q.includes('diet care') ||
+        q.includes('diet plan') ||
+        q.includes('nutrition') ||
+        q.includes('meal plan') ||
+        q.includes('weight loss diet')
+      ) {
+        navigate('/dietcare');
       } else if (q.includes('ayurveda') || q.includes('ayurvedic') || q.includes('panchakarma') || q.includes('prakriti')) {
         navigate(`/ayurveda`);
       } else if (q.includes('homeopathy') || q.includes('homeopathic') || q.includes('remedy')) {

@@ -124,6 +124,15 @@ import LoanCalculator from './pages/LoanCalculator';
 import CreditScoreSimulator from './pages/CreditScoreSimulator';
 
 // ============================================
+// DIETCARE MODULE IMPORTS
+// ============================================
+import DietCare from './pages/dietcare/DietCare';
+import DietCareConsultations from './pages/dietcare/DietCareConsultations';
+import DietCareNutritionistDashboard from './pages/dietcare/DietCareNutritionistDashboard';
+import DietCareReviewerDashboard from './pages/dietcare/DietCareReviewerDashboard';
+import AdminDietCare from './pages/admin/AdminDietCare';
+
+// ============================================
 // ADMIN PANEL IMPORTS
 // ============================================
 import AdminLogin from './pages/admin/AdminLogin';
@@ -432,6 +441,12 @@ function App() {
           <Route path="/loan" element={<LoanHub />} />
           <Route path="/loan/hub" element={<LoanHub />} />
 
+	  {/* DIETCARE MODULE */}
+	  <Route path="/dietcare" element={<DietCare />} />
+	  <Route path="/dietcare/consultations" element={<DietCareConsultations />} />
+	  <Route path="/dietcare/nutritionist" element={<DietCareNutritionistDashboard />} />
+	  <Route path="/dietcare/reviewer" element={<DietCareReviewerDashboard />} />
+
           {/* ADMIN PANEL */}
           <Route path="/admin/login" element={<AdminLogin />} />
 	  <Route path="/admin" element={<Navigate to="/admin/command-center" replace />} />
@@ -450,6 +465,7 @@ function App() {
           <Route path="/admin/caregivers" element={<AdminCaregivers />} />
           <Route path="/admin/diagnostics" element={<AdminDiagnostics />} />
           <Route path="/admin/financing" element={<AdminFinancing />} />
+	  <Route path="/admin/dietcare" element={<AdminDietCare />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/insurance-claims" element={<AdminInsuranceClaims />} />
 	  <Route path="/admin/insurance" element={<InsuranceAdminPanel />} />
