@@ -7,3 +7,9 @@ build/
 # Playwright test artifacts
 test-results/
 playwright-report/
+
+.env.test
+
+# Playwright test artifacts
+tests/screenshots/
+test-results/

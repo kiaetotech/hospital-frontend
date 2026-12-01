@@ -1,6 +1,6 @@
-// tests/notifications.spec.js
+﻿// tests/notifications.spec.js
 // ============================================
-// NOTIFICATION SYSTEM — E2E TESTS
+// NOTIFICATION SYSTEM â€” E2E TESTS
 // ============================================
 // Covers: API contracts, sort invariants, filters, read-state,
 // UI rendering, bell badge, deep-link routing, wizard flash prevention.
@@ -30,11 +30,11 @@ let sampleActionUrl = null;
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('Notifications — API + UI', () => {
+test.describe('Notifications â€” API + UI', () => {
 
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // PHASE 0: SETUP
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('00. Patient logs in', async ({ request }) => {
     const res = await request.post(`${API}/api/auth/login`, { data: PATIENT });
     expect(res.status()).toBe(200);
@@ -44,9 +44,9 @@ test.describe('Notifications — API + UI', () => {
     patientToken = body.token;
   });
 
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // PHASE 1: API CONTRACT TESTS
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('01. count_only returns { unread, actionRequired }', async ({ request }) => {
     const res = await request.get(`${API}/api/loan/patient/notifications?count_only=true`, {
       headers: { Authorization: `Bearer ${patientToken}` },
@@ -140,9 +140,9 @@ test.describe('Notifications — API + UI', () => {
     }
   });
 
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // PHASE 2: FILTERS
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('05. ?unread=true returns only rows with readAt=null', async ({ request }) => {
     const res = await request.get(`${API}/api/loan/patient/notifications?unread=true&limit=50`, {
       headers: { Authorization: `Bearer ${patientToken}` },
@@ -163,9 +163,9 @@ test.describe('Notifications — API + UI', () => {
     }
   });
 
-  // ─────────────────────────────────────────────
-  // PHASE 3: READ-STATE (mutates data — restore after)
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // PHASE 3: READ-STATE (mutates data â€” restore after)
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('07. PATCH /:id/read marks notification as read', async ({ request }) => {
     if (!sampleNotificationId) {
       test.skip(true, 'No unread action_required notification available');
@@ -191,19 +191,19 @@ test.describe('Notifications — API + UI', () => {
     const afterBody = await after.json();
     expect(afterBody.unread).toBe(beforeBody.unread - 1);
 
-    // Restore: unmark (if the API had an unmark endpoint — it doesn't, so just note the mutation)
+    // Restore: unmark (if the API had an unmark endpoint â€” it doesn't, so just note the mutation)
     // For repeatable test runs, see afterAll hook.
-    console.log(`  read count: ${beforeBody.unread} → ${afterBody.unread}`);
+    console.log(`  read count: ${beforeBody.unread} â†’ ${afterBody.unread}`);
   });
 
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // PHASE 4: UI TESTS
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('08. /notifications page renders with filter tabs', async ({ page }) => {
     await page.addInitScript((token) => {
       localStorage.setItem('patientToken', token);
       localStorage.setItem('token', token);
-    }, patientToken);
+      }, patientToken);
 
     await page.goto(`${FE}/notifications`, { waitUntil: 'domcontentloaded' });
 
@@ -220,7 +220,7 @@ test.describe('Notifications — API + UI', () => {
     await page.addInitScript((token) => {
       localStorage.setItem('patientToken', token);
       localStorage.setItem('token', token);
-    }, patientToken);
+      }, patientToken);
 
     await page.goto(`${FE}/dashboard`, { waitUntil: 'domcontentloaded' });
 
@@ -256,9 +256,9 @@ test.describe('Notifications — API + UI', () => {
     }
   });
 
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // PHASE 5: DEEP-LINK ROUTING
-  // ─────────────────────────────────────────────
+  // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   test('11. Clicking notification CTA navigates to /financing#<kind>/<appId>', async ({ page }) => {
     if (!sampleActionUrl) {
       test.skip(true, 'No action_required notification with actionUrl');
@@ -267,7 +267,7 @@ test.describe('Notifications — API + UI', () => {
     await page.addInitScript((token) => {
       localStorage.setItem('patientToken', token);
       localStorage.setItem('token', token);
-    }, patientToken);
+      }, patientToken);
 
     await page.goto(`${FE}/notifications`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(1500);
@@ -307,7 +307,7 @@ test.describe('Notifications — API + UI', () => {
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
 
     // URL should stay at the deep link (or get normalized to #dashboard by the persist effect)
-    // Wizard form should NOT appear — dashboard should appear
+    // Wizard form should NOT appear â€” dashboard should appear
     const hasWizard = await page.locator('text=Find Lenders').first().isVisible({ timeout: 500 }).catch(() => false);
     expect(hasWizard).toBe(false);
   });
