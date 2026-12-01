@@ -20,15 +20,21 @@
     "socket.io-client": "^4.8.3",
     "xlsx": "^0.18.5"
   },
-    "scripts": {
+  "scripts": {
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test:e2e": "playwright test tests/loan-smoke.spec.js tests/loan-lender-dashboard.spec.js",
-    "test:e2e:all": "playwright test"
+    "test:e2e:all": "playwright test",
+    "test:loan": "playwright test tests/loan-smoke.spec.js tests/loan-lender-dashboard.spec.js tests/loan-full-lifecycle.spec.js",
+    "test:loan:smoke": "playwright test tests/loan-smoke.spec.js",
+    "test:loan:full": "playwright test tests/loan-full-lifecycle.spec.js",
+    "test:notifications": "playwright test tests/notifications.spec.js",
+    "test:notifications:api": "playwright test tests/notifications.spec.js --grep \"API|contract|sort|filter|read\""
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "autoprefixer": "^10.5.2",
+    "dotenv": "^18.0.10",
     "postcss": "^8.5.15",
     "tailwindcss": "^3.4.19"
   },

@@ -65,12 +65,13 @@ const HeaderNotificationBell = ({ className = '' }) => {
 
   return (
     <button
-      type="button"
-      onClick={handleClick}
-      className={className || 'p-2 rounded hover:bg-gray-100 relative'}
-      aria-label={`Notifications${count > 0 ? `, ${count} unread` : ''}`}
-      title={count > 0 ? `${count} unread notification${count > 1 ? 's' : ''}` : 'Notifications'}
-    >
+  type="button"
+  data-testid="header-notification-bell"
+  onClick={handleClick}
+  className={className || 'p-2 rounded hover:bg-gray-100 relative'}
+  aria-label={`Notifications${count > 0 ? `, ${count} unread` : ''}`}
+  title={count > 0 ? `${count} unread notification${count > 1 ? 's' : ''}` : 'Notifications'}
+>
       <FaBell className="text-gray-600" />
       {count > 0 && (
         <span
