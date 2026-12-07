@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { caregiverLogin } from '../../services/api';
 
@@ -11,6 +11,12 @@ const CaregiverLogin = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+
+  // Clear any stale caregiver session so the login POST isn't sent with an old Bearer token
+  useEffect(() => {
+    localStorage.removeItem('caregiverToken');
+    localStorage.removeItem('caregiverData');
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
