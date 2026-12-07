@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { caregiverApi } from '../../services/providerApi';
 import { getCaregiverDashboard, toggleCaregiverAvailability } from '../../services/api';
 
 const CaregiverDashboard = () => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProviderRegistrationLayout from '../../components/ProviderRegistrationLayout';
 import api from '../../services/api';
+import { caregiverRegister } from '../../services/api';
 
 const CaregiverRegister = () => {
   const navigate = useNavigate();
@@ -72,10 +73,11 @@ const CaregiverRegister = () => {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const response = await api.post('/caregivers/register', formData);
+        const response = await caregiverRegister(formData);
       if (response.data.success) {
-        alert('Registration submitted! Please wait for verification.');
-        navigate('/caregiver/login');
+        localStorage.setItem('caregiverToken', response.data.token);
+        localStorage.setItem('caregiverData', JSON.stringify(response.data.data.caregiver));
+        navigate('/caregiver/dashboard');
       }
     } catch (error) {
       alert(error.response?.data?.message || 'Registration failed');

@@ -69,8 +69,8 @@ const getTokenForCurrentContext = () => {
   if (path.startsWith('/diagnostics/dashboard')) {
     return localStorage.getItem('providerToken');
   }
-  if (path.startsWith('/caregiver/dashboard')) {
-    return localStorage.getItem('providerToken');
+    if (path.startsWith('/caregiver/dashboard')) {
+    return localStorage.getItem('caregiverToken');
   }
   if (path.startsWith('/mentalhealth/therapist')) {
     return localStorage.getItem('therapistToken');
@@ -168,7 +168,8 @@ api.interceptors.response.use(
       localStorage.removeItem('providerToken');
       window.location.href = '/diagnostics/login';
     } else if (path.startsWith('/caregiver/dashboard')) {
-      localStorage.removeItem('providerToken');
+      localStorage.removeItem('caregiverToken');
+      localStorage.removeItem('caregiverData');
       window.location.href = '/caregiver/login';
     } else if (path.startsWith('/mentalhealth/therapist')) {
       localStorage.removeItem('therapistToken');
@@ -290,7 +291,7 @@ export const getCaregiverById = (id) => api.get(`/caregivers/${id}`);
 export const getAICaregiverMatch = (data) => api.post('/caregivers/ai-match', data);
 export const getCaregiverSuggestions = (query) => api.get('/caregivers/suggestions', { params: { q: query } });
 export const caregiverLogin = (data) => api.post('/caregivers/login', data);
-export const caregiverRegister = (data) => api.post('/caregivers/profile', data);
+export const caregiverRegister = (data) => api.post('/caregivers/register', data);
 export const getCaregiverProfile = () => api.get('/caregivers/profile/me');
 export const updateCaregiverProfile = (data) => api.post('/caregivers/profile', data);
 export const bookCaregiver = (data) => api.post('/caregivers/book', data);
