@@ -34,6 +34,7 @@ const CaregiverRegister = () => {
     serviceArea: [],
     
     // Step 6: Documents
+    governmentId: '',
     documents: [],
     
     // Step 7: Password
@@ -70,7 +71,34 @@ const CaregiverRegister = () => {
     }));
   };
 
-  const handleSubmit = async () => {
+    const handleSubmit = async () => {
+    // Required-field guard — backend requires name, email, password
+    if (!formData.name.trim()) {
+      alert('Please enter your full name (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
+    if (!formData.email.trim()) {
+      alert('Please enter your email (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
+    if (!formData.phone.trim()) {
+      alert('Please enter your phone number (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
+    if (!formData.password) {
+      alert('Please set a password (Step 7).');
+      setCurrentStep(6);
+      return;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      alert('Passwords do not match.');
+      setCurrentStep(6);
+      return;
+    }
+
     setLoading(true);
     try {
         const response = await caregiverRegister(formData);
@@ -237,8 +265,62 @@ const CaregiverRegister = () => {
           </div>
         );
 
+            case 5:
+        return (
+          <div>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>📄 Documents</h3>
+            <p style={{ color: '#6b7280', marginBottom: '0.5rem' }}>
+              Government ID is required. You can add it later from the dashboard if pending.
+            </p>
+            <div>
+              <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Government ID (Aadhaar / PAN)</label>
+              <input
+                type="text"
+                name="governmentId"
+                value={formData.governmentId || ''}
+                onChange={handleChange}
+                placeholder="e.g., 1234-5678-9012"
+                style={inputStyle}
+              />
+            </div>
+          </div>
+        );
+
+      case 6:
+        return (
+          <div>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>🔒 Password</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Password *</label>
+                <input
+                  type="password"
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  required
+                  minLength={6}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Confirm Password *</label>
+                <input
+                  type="password"
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  style={inputStyle}
+                  required
+                  minLength={6}
+                />
+              </div>
+            </div>
+          </div>
+        );
+
       default:
-        return <div>Complete remaining steps...</div>;
+        return <div>Unknown step.</div>;
     }
   };
 
