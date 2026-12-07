@@ -36,7 +36,8 @@ const CaregiverLogin = () => {
       });
 
       if (response.data.success) {
-        const { token, caregiver } = response.data.data;
+        const { token } = response.data;
+        const { caregiver } = response.data.data;
         
         // Store token and caregiver data
         localStorage.setItem('caregiverToken', token);
