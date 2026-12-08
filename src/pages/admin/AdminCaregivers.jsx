@@ -17,6 +17,7 @@ const AdminCaregivers = () => {
   const [modalText, setModalText] = useState('');
   const [toast, setToast] = useState(null);
   const prevUnreadTotalRef = useRef(0);
+  const [unreadByCaregiver, setUnreadByCaregiver] = useState({});
   const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
   const [caregiverNotes, setCaregiverNotes] = useState([]);
   const [newCaregiver, setNewCaregiver] = useState({
@@ -34,19 +35,22 @@ const AdminCaregivers = () => {
 }, [tab]);
 
 useEffect(() => {
-  const poll = async () => {
+    const poll = async () => {
     try {
       const allRes = await api.get('/caregivers/admin/all');
       const list = allRes.data?.data || [];
       let total = 0;
+      const countsMap = {};
       await Promise.all(list.map(async (c) => {
         try {
-                    const r = await api.get(`/caregivers/admin/${c.id}/notes/unread`);
+          const r = await api.get(`/caregivers/admin/${c.id}/notes/unread`);
           const count = r?.data?.count ?? r?.count ?? 0;
           console.log(`[poll] ${c.name}: ${count} unread`);
           total += count;
+          if (count > 0) countsMap[c.id] = count;
         } catch (e) {}
       }));
+      setUnreadByCaregiver(countsMap);
       if (total > prevUnreadTotalRef.current) {
         const diff = total - prevUnreadTotalRef.current;
         setToast(`🔔 ${diff} new caregiver repl${diff > 1 ? 'ies' : 'y'}`);
@@ -114,6 +118,11 @@ setCaregivers(allRes.data?.data || []);
       const res = await api.get(`/caregivers/admin/${c.id}/notes`);
       setCaregiverNotes(res.data?.data?.adminVerificationNotes || []);
       await api.put(`/caregivers/admin/${c.id}/notes/read`);
+      setUnreadByCaregiver((prev) => {
+        const next = { ...prev };
+        delete next[c.id];
+        return next;
+      });
       loadData();
     } catch (e) { alert('Failed: ' + e.message); }
   };
@@ -261,7 +270,22 @@ setCaregivers(allRes.data?.data || []);
               {pendingCaregivers.map(c => (
                 <div key={c.id} style={{ backgroundColor: '#fffbeb', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', border: '1px solid #fcd34d', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
+                    <h4 style={{ fontWeight: 'bold' }}>
+                      {c.name}
+                      {unreadByCaregiver[c.id] > 0 && (
+                        <span style={{
+                          marginLeft: '0.5rem',
+                          padding: '0.15rem 0.5rem',
+                          borderRadius: '9999px',
+                          fontSize: '0.7rem',
+                          fontWeight: '700',
+                          backgroundColor: '#ef4444',
+                          color: 'white',
+                        }}>
+                          🔔 {unreadByCaregiver[c.id]}
+                        </span>
+                      )}
+                    </h4>
                     <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
                     <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day</p>
                   </div>
@@ -279,7 +303,22 @@ setCaregivers(allRes.data?.data || []);
           {caregivers.map(c => (
             <div key={c.id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
-                <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
+                <h4 style={{ fontWeight: 'bold' }}>
+                  {c.name}
+                  {unreadByCaregiver[c.id] > 0 && (
+                    <span style={{
+                      marginLeft: '0.5rem',
+                      padding: '0.15rem 0.5rem',
+                      borderRadius: '9999px',
+                      fontSize: '0.7rem',
+                      fontWeight: '700',
+                      backgroundColor: '#ef4444',
+                      color: 'white',
+                    }}>
+                      🔔 {unreadByCaregiver[c.id]}
+                    </span>
+                  )}
+                </h4>
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day | ⭐ {c.rating || 'N/A'}</p>
               </div>
