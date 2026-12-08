@@ -41,8 +41,10 @@ useEffect(() => {
       let total = 0;
       await Promise.all(list.map(async (c) => {
         try {
-          const r = await api.get(`/caregivers/admin/${c.id}/notes/unread`);
-          total += r.data?.count || 0;
+                    const r = await api.get(`/caregivers/admin/${c.id}/notes/unread`);
+          const count = r?.data?.count ?? r?.count ?? 0;
+          console.log(`[poll] ${c.name}: ${count} unread`);
+          total += count;
         } catch (e) {}
       }));
       if (total > prevUnreadTotalRef.current) {
@@ -53,6 +55,7 @@ useEffect(() => {
       prevUnreadTotalRef.current = total;
     } catch (e) { console.error(e); }
   };
+    poll();
   const interval = setInterval(poll, 30000);
   return () => clearInterval(interval);
 }, []);
