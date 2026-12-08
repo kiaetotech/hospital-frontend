@@ -12,6 +12,7 @@ const CaregiverDashboard = () => {
   const [stats, setStats] = useState({});
   const [profile, setProfile] = useState(null);
   const [isAvailable, setIsAvailable] = useState(true);
+  const [recentBookings, setRecentBookings] = useState([]);
   const [adminNotes, setAdminNotes] = useState([]);
   const [verificationStatus, setVerificationStatus] = useState('pending');
   const [notesLoading, setNotesLoading] = useState(false);
