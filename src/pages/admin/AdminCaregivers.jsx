@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 
@@ -15,6 +15,8 @@ const AdminCaregivers = () => {
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [activeCaregiver, setActiveCaregiver] = useState(null);
   const [modalText, setModalText] = useState('');
+  const [toast, setToast] = useState(null);
+  const prevUnreadTotalRef = useRef(0);
   const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
   const [caregiverNotes, setCaregiverNotes] = useState([]);
   const [newCaregiver, setNewCaregiver] = useState({
@@ -24,12 +26,36 @@ const AdminCaregivers = () => {
   });
 
   useEffect(() => {
-    if (!localStorage.getItem('adminToken')) {
-      navigate('/admin/login');
-      return;
-    }
-    loadData();
-  }, [tab]);
+  if (!localStorage.getItem('adminToken')) {
+    navigate('/admin/login');
+    return;
+  }
+  loadData();
+}, [tab]);
+
+useEffect(() => {
+  const poll = async () => {
+    try {
+      const allRes = await api.get('/caregivers/admin/all');
+      const list = allRes.data?.data || [];
+      let total = 0;
+      await Promise.all(list.map(async (c) => {
+        try {
+          const r = await api.get(`/caregivers/admin/${c.id}/notes/unread`);
+          total += r.data?.count || 0;
+        } catch (e) {}
+      }));
+      if (total > prevUnreadTotalRef.current) {
+        const diff = total - prevUnreadTotalRef.current;
+        setToast(`🔔 ${diff} new caregiver repl${diff > 1 ? 'ies' : 'y'}`);
+        setTimeout(() => setToast(null), 6000);
+      }
+      prevUnreadTotalRef.current = total;
+    } catch (e) { console.error(e); }
+  };
+  const interval = setInterval(poll, 30000);
+  return () => clearInterval(interval);
+}, []);
 
   const loadData = async () => {
     setLoading(true);
@@ -159,8 +185,26 @@ setCaregivers(allRes.data?.data || []);
     post_surgery: 'Post-Surgery Care'
   };
 
-  return (
-    <div style={{ padding: '2rem', maxWidth: '1300px', margin: '0 auto', fontFamily: 'Arial, sans-serif' }}>
+    return (
+    <>
+      {toast && (
+        <div style={{
+          position: 'fixed',
+          top: '1rem',
+          right: '1rem',
+          zIndex: 9999,
+          backgroundColor: '#1e293b',
+          color: 'white',
+          padding: '0.75rem 1.25rem',
+          borderRadius: '0.5rem',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+          fontWeight: '600',
+          fontSize: '0.9rem',
+        }}>
+          {toast}
+        </div>
+      )}
+      <div style={{ padding: '2rem', maxWidth: '1300px', margin: '0 auto', fontFamily: 'Arial, sans-serif' }}>
       
       <div style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)', borderRadius: '1rem', padding: '2rem', color: 'white', marginBottom: '2rem' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 'bold', marginBottom: '0.5rem' }}>🏠 Caregivers Admin Panel</h1>
@@ -357,7 +401,8 @@ setCaregivers(allRes.data?.data || []);
           </div>
         </div>
       )}
-    </div>
+       </div>
+    </>
   );
 };
 
