@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes } from '../../services/api';
+import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote } from '../../services/api';
 
 const CaregiverDashboard = () => {
   const navigate = useNavigate();
@@ -16,13 +16,14 @@ const CaregiverDashboard = () => {
   const [adminNotes, setAdminNotes] = useState([]);
   const [verificationStatus, setVerificationStatus] = useState('pending');
   const [notesLoading, setNotesLoading] = useState(false);
+  const [unreadNotes, setUnreadNotes] = useState(0);
 
   const token = localStorage.getItem('caregiverToken');
   const providerId = localStorage.getItem('providerId') || localStorage.getItem('caregiverId');
 
     const sidebarItems = [
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
-    { id: 'notifications', label: 'Notifications', icon: '🔔' },
+    { id: 'notifications', label: unreadNotes > 0 ? `Notifications (${unreadNotes})` : 'Notifications', icon: '🔔' },
     { id: 'bookings', label: 'Bookings', icon: '📅' },
     { id: 'earnings', label: 'Earnings', icon: '💰' },
     { id: 'profile', label: 'My Profile', icon: '👤' },
@@ -32,15 +33,36 @@ const CaregiverDashboard = () => {
     { id: 'settings', label: 'Settings', icon: '⚙️' }
   ];
 
-    useEffect(() => {
+      useEffect(() => {
     loadDashboardData();
+  }, []);
+
+  useEffect(() => {
+    loadUnreadCount();
+    const interval = setInterval(loadUnreadCount, 60000);
+    return () => clearInterval(interval);
   }, []);
 
   useEffect(() => {
     if (activeTab === 'notifications') {
       loadNotes();
+      markNotesRead();
     }
   }, [activeTab]);
+
+  const loadUnreadCount = async () => {
+    try {
+      const res = await getCaregiverUnreadCount();
+      setUnreadNotes(res.data?.count || 0);
+    } catch (e) { console.error(e); }
+  };
+
+  const markNotesRead = async () => {
+    try {
+      await markCaregiverNotesRead();
+      setUnreadNotes(0);
+    } catch (e) { console.error(e); }
+  };
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -133,23 +155,30 @@ const CaregiverDashboard = () => {
                 <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem' }}>Loading...</p>
               ) : adminNotes.length > 0 ? (
                 <div>
-                  {adminNotes.map((n, i) => {
-                    const icon = n.action === 'request_docs' ? '📄' : n.action === 'reject' ? '❌' : n.action === 'approve' ? '✅' : '💬';
-                    const color = n.action === 'request_docs' ? '#f59e0b' : n.action === 'reject' ? '#ef4444' : n.action === 'approve' ? '#10b981' : '#3b82f6';
-                    return (
-                      <div key={i} style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: `4px solid ${color}` }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                          <span style={{ fontWeight: '600', color, fontSize: '0.85rem' }}>
-                            {icon} {n.action === 'request_docs' ? 'Documents Requested' : n.action === 'reject' ? 'Rejected' : n.action === 'approve' ? 'Approved' : 'Message from Admin'}
-                          </span>
-                          <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
-                            {new Date(n.createdAt).toLocaleString('en-IN')}
-                          </span>
-                        </div>
-                        <p style={{ color: '#1e293b', margin: 0, fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{n.note}</p>
+                                  {adminNotes.map((n, i) => {
+                  const icon = n.action === 'request_docs' ? '📄' : n.action === 'reject' ? '❌' : n.action === 'approve' ? '✅' : n.action === 'caregiver_reply' ? '↩️' : '💬';
+                  const color = n.action === 'request_docs' ? '#f59e0b' : n.action === 'reject' ? '#ef4444' : n.action === 'approve' ? '#10b981' : n.action === 'caregiver_reply' ? '#8b5cf6' : '#3b82f6';
+                  const canReply = (n.action === 'request_docs' || n.action === 'message') && n._id;
+                  return (
+                    <div key={i} style={{ padding: '1rem', backgroundColor: n.action === 'caregiver_reply' ? '#f5f3ff' : '#f8fafc', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: `4px solid ${color}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <span style={{ fontWeight: '600', color, fontSize: '0.85rem' }}>
+                          {icon} {n.action === 'request_docs' ? 'Documents Requested' : n.action === 'reject' ? 'Rejected' : n.action === 'approve' ? 'Approved' : n.action === 'caregiver_reply' ? 'Your Reply' : 'Message from Admin'}
+                        </span>
+                        <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                          {new Date(n.createdAt).toLocaleString('en-IN')}
+                        </span>
                       </div>
-                    );
-                  })}
+                      <p style={{ color: '#1e293b', margin: 0, fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{n.note}</p>
+                      {n.documentUrl && (
+                        <a href={n.documentUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '0.5rem', color: '#3b82f6', fontSize: '0.85rem' }}>
+                          📎 View submitted document
+                        </a>
+                      )}
+                      {canReply && <ReplyBox noteId={n._id} onSuccess={() => { loadNotes(); loadUnreadCount(); }} />}
+                    </div>
+                  );
+                })}
                 </div>
               ) : (
                 <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
@@ -593,6 +622,38 @@ const ProfileField = ({ label, value }) => (
     </p>
   </div>
 );
+
+const ReplyBox = ({ noteId, onSuccess }) => {
+  const [message, setMessage] = useState('');
+  const [documentUrl, setDocumentUrl] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async () => {
+    if (!message.trim()) return alert('Please enter a message');
+    setSubmitting(true);
+    try {
+      await replyToAdminNote({ noteId, message: message.trim(), documentUrl: documentUrl.trim() || undefined });
+      alert('Reply submitted! Admin will review.');
+      setMessage('');
+      setDocumentUrl('');
+      onSuccess?.();
+    } catch (e) {
+      alert('Failed: ' + (e.response?.data?.message || e.message));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #cbd5e1' }}>
+      <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder="Your reply to admin..." style={{ width: '100%', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.9rem' }} />
+      <input type="url" value={documentUrl} onChange={(e) => setDocumentUrl(e.target.value)} placeholder="Document URL (optional — e.g., Google Drive link)" style={{ width: '100%', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.9rem', marginTop: '0.5rem' }} />
+      <button onClick={submit} disabled={submitting} style={{ marginTop: '0.5rem', padding: '0.5rem 1rem', backgroundColor: submitting ? '#94a3b8' : '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: submitting ? 'not-allowed' : 'pointer' }}>
+        {submitting ? 'Sending...' : '↩️ Reply to Admin'}
+      </button>
+    </div>
+  );
+};
 
 export default CaregiverDashboard;
 

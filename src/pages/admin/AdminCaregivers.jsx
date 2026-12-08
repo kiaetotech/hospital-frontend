@@ -15,6 +15,8 @@ const AdminCaregivers = () => {
   const [showMessageModal, setShowMessageModal] = useState(false);
   const [activeCaregiver, setActiveCaregiver] = useState(null);
   const [modalText, setModalText] = useState('');
+  const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
+  const [caregiverNotes, setCaregiverNotes] = useState([]);
   const [newCaregiver, setNewCaregiver] = useState({
     name: '', age: '', gender: 'male', phone: '', email: '', address: '',
     specialization: 'elder_care', experience: 0, certifications: [],
@@ -75,6 +77,16 @@ setCaregivers(allRes.data?.data || []);
     } catch (error) {
       alert('Failed: ' + (error.response?.data?.message || error.message));
     }
+  };
+
+  const openNotesModal = async (c) => {
+    setNotesModalCaregiver(c);
+    try {
+      const res = await api.get(`/caregivers/admin/${c.id}/notes`);
+      setCaregiverNotes(res.data?.data?.adminVerificationNotes || []);
+      await api.put(`/caregivers/admin/${c.id}/notes/read`);
+      loadData();
+    } catch (e) { alert('Failed: ' + e.message); }
   };
 
   const sendMessage = async () => {
@@ -231,6 +243,7 @@ setCaregivers(allRes.data?.data || []);
                 <button onClick={() => toggleAvailability(c.id, c.isActive)} style={buttonStyles.toggle}>
   		{c.isActive ? '⏸️ Unavailable' : '▶️ Available'}
 		</button>
+		<button onClick={() => openNotesModal(c)} style={{ ...buttonStyles.toggle, backgroundColor: '#64748b' }}>📜 Notes</button>
 		<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowRequestDocsModal(true); }} style={{ ...buttonStyles.toggle, backgroundColor: '#f59e0b' }}>📄</button>
 <button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowMessageModal(true); }} style={{ ...buttonStyles.toggle, backgroundColor: '#3b82f6' }}>💬</button>
                 <button onClick={() => deleteCaregiver(c.id)} style={buttonStyles.delete}>🗑️</button>
@@ -316,6 +329,31 @@ setCaregivers(allRes.data?.data || []);
               <button onClick={sendMessage} style={{ ...buttonStyles.approve, flex: 1, backgroundColor: '#3b82f6' }}>Send Message</button>
               <button onClick={() => { setShowMessageModal(false); setModalText(''); }} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
             </div>
+          </div>
+        </div>
+      )}
+            {/* Notes Modal */}
+      {notesModalCaregiver && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '600px', width: '95%', maxHeight: '85vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h3 style={{ fontWeight: 'bold', margin: 0 }}>📜 Notes — {notesModalCaregiver.name}</h3>
+              <button onClick={() => setNotesModalCaregiver(null)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer' }}>✕</button>
+            </div>
+            {caregiverNotes.length > 0 ? caregiverNotes.map((n, i) => {
+              const icon = n.action === 'request_docs' ? '📄' : n.action === 'reject' ? '❌' : n.action === 'approve' ? '✅' : n.action === 'caregiver_reply' ? '↩️' : '💬';
+              const color = n.action === 'caregiver_reply' ? '#8b5cf6' : n.action === 'request_docs' ? '#f59e0b' : n.action === 'reject' ? '#ef4444' : n.action === 'approve' ? '#10b981' : '#3b82f6';
+              return (
+                <div key={i} style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem', marginBottom: '0.5rem', borderLeft: `4px solid ${color}` }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+                    <span style={{ fontWeight: '600', color, fontSize: '0.85rem' }}>{icon} {n.action.replace('_', ' ').toUpperCase()}</span>
+                    <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>{new Date(n.createdAt).toLocaleString('en-IN')}</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{n.note}</p>
+                  {n.documentUrl && <a href={n.documentUrl} target="_blank" rel="noreferrer" style={{ color: '#3b82f6', fontSize: '0.85rem' }}>📎 Submitted document</a>}
+                </div>
+              );
+            }) : <p style={{ color: '#94a3b8', textAlign: 'center', padding: '2rem' }}>No notes yet</p>}
           </div>
         </div>
       )}

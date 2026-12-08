@@ -293,6 +293,9 @@ export const getCaregiverSuggestions = (query) => api.get('/caregivers/suggestio
 export const caregiverLogin = (data) => api.post('/caregivers/login', data);
 export const caregiverRegister = (data) => api.post('/caregivers/register', data);
 export const getCaregiverProfile = () => api.get('/caregivers/profile/me');
+export const getCaregiverUnreadCount = () => api.get('/caregivers/me/notes/unread-count');
+export const markCaregiverNotesRead = () => api.put('/caregivers/me/notes/read');
+export const replyToAdminNote = (data) => api.post('/caregivers/me/reply', data);
 export const getCaregiverAdminNotes = () => api.get('/caregivers/me/notes');
 export const updateCaregiverProfile = (data) => api.post('/caregivers/profile', data);
 export const bookCaregiver = (data) => api.post('/caregivers/book', data);
