@@ -163,15 +163,15 @@ setCaregivers(allRes.data?.data || []);
             <div style={{ marginBottom: '2rem' }}>
               <h3 style={{ color: '#f59e0b' }}>⏳ Pending Verification ({pendingCaregivers.length})</h3>
               {pendingCaregivers.map(c => (
-                <div key={c._id} style={{ backgroundColor: '#fffbeb', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', border: '1px solid #fcd34d', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <div key={c.id} style={{ backgroundColor: '#fffbeb', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', border: '1px solid #fcd34d', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
                     <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
                     <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
                     <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day</p>
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <button onClick={() => verifyCaregiver(c._id, 'approved')} style={buttonStyles.approve}>✅ Approve</button>
-                    <button onClick={() => verifyCaregiver(c._id, 'rejected')} style={buttonStyles.reject}>❌ Reject</button>
+                    <button onClick={() => verifyCaregiver(c.id, 'approved')} style={buttonStyles.approve}>✅ Approve</button>
+                    <button onClick={() => verifyCaregiver(c.id, 'rejected')} style={buttonStyles.reject}>❌ Reject</button>
                   </div>
                 </div>
               ))}
@@ -179,7 +179,7 @@ setCaregivers(allRes.data?.data || []);
           )}
 
           {caregivers.filter(c => c.isVerified !== false).map(c => (
-            <div key={c._id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div key={c.id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
@@ -189,10 +189,10 @@ setCaregivers(allRes.data?.data || []);
                 <span style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem', backgroundColor: c.isAvailable ? '#dcfce7' : '#fee2e2', color: c.isAvailable ? '#166534' : '#dc2626' }}>
                   {c.isAvailable ? '🟢 Available' : '🔴 Unavailable'}
                 </span>
-                <button onClick={() => toggleAvailability(c._id, c.isAvailable)} style={buttonStyles.toggle}>
-                  {c.isAvailable ? '⏸️ Unavailable' : '▶️ Available'}
-                </button>
-                <button onClick={() => deleteCaregiver(c._id)} style={buttonStyles.delete}>🗑️</button>
+                <button onClick={() => toggleAvailability(c.id, c.isActive)} style={buttonStyles.toggle}>
+  		{c.isActive ? '⏸️ Unavailable' : '▶️ Available'}
+		</button>
+                <button onClick={() => deleteCaregiver(c.id)} style={buttonStyles.delete}>🗑️</button>
               </div>
             </div>
           ))}
