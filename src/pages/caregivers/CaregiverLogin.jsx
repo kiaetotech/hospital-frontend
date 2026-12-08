@@ -175,7 +175,7 @@ const CaregiverLogin = () => {
                     {/* Forgot Password */}
           <div style={{ textAlign: 'right', marginBottom: '1.5rem' }}>
             <Link
-              to="/forgot-password?type=caregiver"
+              to="/caregiver/forgot-password"
               style={{
                 background: 'none',
                 border: 'none',
