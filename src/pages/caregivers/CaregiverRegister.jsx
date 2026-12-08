@@ -13,9 +13,12 @@ const CaregiverRegister = () => {
     name: '',
     gender: 'female',
     age: '',
-    phone: '',
+        phone: '',
     email: '',
     address: '',
+    city: '',
+    state: '',
+    pincode: '',
     
     // Step 2: Qualifications
     specialization: 'elder_care',
@@ -88,6 +91,21 @@ const CaregiverRegister = () => {
       setCurrentStep(0);
       return;
     }
+    if (!formData.city.trim()) {
+      alert('Please enter your city (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
+    if (!formData.state.trim()) {
+      alert('Please enter your state (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
+    if (!formData.pincode.trim()) {
+      alert('Please enter your pincode (Step 1).');
+      setCurrentStep(0);
+      return;
+    }
     if (!formData.password) {
       alert('Please set a password (Step 7).');
       setCurrentStep(6);
@@ -145,9 +163,21 @@ const CaregiverRegister = () => {
                 <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Email</label>
                 <input type="email" name="email" value={formData.email} onChange={handleChange} style={inputStyle} />
               </div>
-              <div>
+                            <div>
                 <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Address</label>
                 <input type="text" name="address" value={formData.address} onChange={handleChange} style={inputStyle} />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>City *</label>
+                <input type="text" name="city" value={formData.city} onChange={handleChange} style={inputStyle} required />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>State *</label>
+                <input type="text" name="state" value={formData.state} onChange={handleChange} style={inputStyle} required />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontWeight: 'bold', fontSize: '0.875rem', marginBottom: '0.25rem' }}>Pincode *</label>
+                <input type="text" name="pincode" value={formData.pincode} onChange={handleChange} style={inputStyle} required />
               </div>
             </div>
           </div>
