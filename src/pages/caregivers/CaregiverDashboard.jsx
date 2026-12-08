@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote } from '../../services/api';
+import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote, uploadCaregiverFile } from '../../services/api';
 
 const CaregiverDashboard = () => {
   const navigate = useNavigate();
@@ -626,7 +626,27 @@ const ProfileField = ({ label, value }) => (
 const ReplyBox = ({ noteId, onSuccess }) => {
   const [message, setMessage] = useState('');
   const [documentUrl, setDocumentUrl] = useState('');
+  const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await uploadCaregiverFile(fd);
+      setDocumentUrl(res.data?.url || '');
+      alert('File uploaded successfully');
+    } catch (err) {
+      alert('Upload failed: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const submit = async () => {
     if (!message.trim()) return alert('Please enter a message');
@@ -647,7 +667,18 @@ const ReplyBox = ({ noteId, onSuccess }) => {
   return (
     <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px dashed #cbd5e1' }}>
       <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={2} placeholder="Your reply to admin..." style={{ width: '100%', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.9rem' }} />
-      <input type="url" value={documentUrl} onChange={(e) => setDocumentUrl(e.target.value)} placeholder="Document URL (optional — e.g., Google Drive link)" style={{ width: '100%', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.9rem', marginTop: '0.5rem' }} />
+      <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.pdf" onChange={handleFileUpload} style={{ display: 'none' }} />
+        <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading} style={{ padding: '0.5rem 1rem', backgroundColor: uploading ? '#94a3b8' : '#f59e0b', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: uploading ? 'not-allowed' : 'pointer', fontSize: '0.85rem' }}>
+          {uploading ? '⏳ Uploading...' : '📎 Upload Document'}
+        </button>
+        <input type="url" value={documentUrl} onChange={(e) => setDocumentUrl(e.target.value)} placeholder="Or paste a URL (Google Drive, etc.)" style={{ flex: 1, minWidth: '200px', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.85rem' }} />
+      </div>
+      {documentUrl && (
+        <a href={documentUrl} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: '0.5rem', fontSize: '0.8rem', color: '#3b82f6' }}>
+          ✅ Document attached — click to preview
+        </a>
+      )}
       <button onClick={submit} disabled={submitting} style={{ marginTop: '0.5rem', padding: '0.5rem 1rem', backgroundColor: submitting ? '#94a3b8' : '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: submitting ? 'not-allowed' : 'pointer' }}>
         {submitting ? 'Sending...' : '↩️ Reply to Admin'}
       </button>
