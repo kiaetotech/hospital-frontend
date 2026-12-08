@@ -62,7 +62,7 @@ const AdminCaregivers = () => {
 
   const toggleAvailability = async (id, isAvailable) => {
     try {
-      await api.put(`/caregivers/${id}`, { isAvailable: !isAvailable });
+      await api.put(`/caregivers/admin/${id}/availability`, { isAvailable: !isAvailable });
       alert(`Caregiver ${!isAvailable ? 'Available' : 'Unavailable'}!`);
       loadData();
     } catch (error) {
@@ -73,7 +73,7 @@ const AdminCaregivers = () => {
   const deleteCaregiver = async (id) => {
     if (window.confirm('Are you sure you want to delete this caregiver?')) {
       try {
-        await api.delete(`/caregivers/${id}`);
+        await api.delete(`/caregivers/admin/${id}`);
         alert('Caregiver deleted!');
         loadData();
       } catch (error) {
