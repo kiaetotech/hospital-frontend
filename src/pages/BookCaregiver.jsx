@@ -22,7 +22,7 @@ const BookCaregiver = () => {
     patientGender: '',
     patientPhone: '',
     serviceAddress: '',
-    startDate: '',
+    startDate: new Date().toISOString().split('T')[0],
     startTime: '',
     endDate: '',
     requirements: '',
@@ -600,7 +600,14 @@ const BookCaregiver = () => {
                   <input
                     type="checkbox"
                     checked={formData.recurringWeekly}
-                    onChange={(e) => setFormData(prev => ({ ...prev, recurringWeekly: e.target.checked }))}
+onChange={(e) => {
+  const checked = e.target.checked;
+  setFormData(prev => ({ ...prev, recurringWeekly: checked }));
+  if (checked) {
+    setDurationType('weekly');
+    setDurationValue(1);
+  }
+}}
                     style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                   />
                   Recurring Weekly (same days every week)
