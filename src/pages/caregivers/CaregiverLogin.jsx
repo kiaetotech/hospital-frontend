@@ -172,27 +172,20 @@ const CaregiverLogin = () => {
             </div>
           </div>
 
-          {/* Forgot Password */}
+                    {/* Forgot Password */}
           <div style={{ textAlign: 'right', marginBottom: '1.5rem' }}>
-            <button
-              type="button"
+            <Link
+              to="/forgot-password?type=caregiver"
               style={{
                 background: 'none',
                 border: 'none',
                 color: '#3b82f6',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
-                fontWeight: '500'
+                fontWeight: '500',
+                textDecoration: 'none'
               }}
-              onClick={() => alert('Password reset feature coming soon. Contact support.')}
             >
-              Forgot Password?
-            </button>
-          </div>
-
-          {/* Submit Button */}
-          <div className="text-right">
-            <Link to="/forgot-password?type=caregiver" className="text-sm font-semibold no-underline text-cyan-600">
               Forgot Password?
             </Link>
           </div>
