@@ -34,8 +34,8 @@ const AdminCaregivers = () => {
       } else if (tab === 'caregivers') {
         const pendingRes = await api.get('/caregivers/admin/pending');
         setPendingCaregivers(pendingRes.data?.data || []);
-        const allRes = await api.get('/caregivers');
-        setCaregivers(allRes.data?.data || []);
+        const allRes = await api.get('/caregivers/admin/all');
+setCaregivers(allRes.data?.data || []);
       } else if (tab === 'services') {
         const res = await api.get('/caregivers/admin/services');
         setServices(res.data?.data || []);
@@ -43,7 +43,7 @@ const AdminCaregivers = () => {
     } catch (error) {
       console.error('Failed to load data:', error);
       if (tab === 'dashboard') {
-        setStats({ totalCaregivers: 4, pendingVerifications: 1, totalServices: 3, totalBookings: 15, totalRevenue: 20000 });
+        setStats({});
       }
     } finally {
       setLoading(false);
@@ -157,8 +157,7 @@ const AdminCaregivers = () => {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <h2 style={{ fontWeight: 'bold', color: '#1e293b', fontSize: '1.3rem' }}>🏠 Caregivers ({caregivers.length})</h2>
-            <button onClick={() => setShowAddModal(true)} style={{ padding: '0.6rem 1.5rem', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: 'bold', cursor: 'pointer' }}>➕ Add Caregiver</button>
-          </div>
+            </div>
 
           {pendingCaregivers.length > 0 && (
             <div style={{ marginBottom: '2rem' }}>
@@ -167,7 +166,7 @@ const AdminCaregivers = () => {
                 <div key={c._id} style={{ backgroundColor: '#fffbeb', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', border: '1px solid #fcd34d', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
                     <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
-                    <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization} | 📞 {c.phone}</p>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
                     <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day</p>
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
@@ -183,7 +182,7 @@ const AdminCaregivers = () => {
             <div key={c._id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
-                <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization} | 📞 {c.phone}</p>
+                <p style={{ color: '#64748b', fontSize: '0.85rem' }}>{specializationLabels[c.specialization] || c.specialization || 'N/A'} | 📞 {c.phone}</p>
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day | ⭐ {c.rating || 'N/A'}</p>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -236,43 +235,7 @@ const AdminCaregivers = () => {
             </div>
           </div>
         </div>
-      )}
-
-      {showAddModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '500px', width: '95%', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h2 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>➕ Add New Caregiver</h2>
-            <form onSubmit={handleAddCaregiver}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <input type="text" placeholder="Name *" value={newCaregiver.name} onChange={(e) => setNewCaregiver({...newCaregiver, name: e.target.value})} required style={inputStyle} />
-                <input type="number" placeholder="Age *" value={newCaregiver.age} onChange={(e) => setNewCaregiver({...newCaregiver, age: e.target.value})} required style={inputStyle} />
-                <select value={newCaregiver.gender} onChange={(e) => setNewCaregiver({...newCaregiver, gender: e.target.value})} style={inputStyle}>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-                <input type="tel" placeholder="Phone *" value={newCaregiver.phone} onChange={(e) => setNewCaregiver({...newCaregiver, phone: e.target.value})} required style={inputStyle} />
-                <input type="email" placeholder="Email" value={newCaregiver.email} onChange={(e) => setNewCaregiver({...newCaregiver, email: e.target.value})} style={inputStyle} />
-                <input type="text" placeholder="Address" value={newCaregiver.address} onChange={(e) => setNewCaregiver({...newCaregiver, address: e.target.value})} style={inputStyle} />
-                <select value={newCaregiver.specialization} onChange={(e) => setNewCaregiver({...newCaregiver, specialization: e.target.value})} style={inputStyle}>
-                  <option value="elder_care">Elder Care</option>
-                  <option value="child_care">Child Care</option>
-                  <option value="patient_care">Patient Care</option>
-                  <option value="disability_care">Disability Care</option>
-                  <option value="post_surgery">Post-Surgery Care</option>
-                </select>
-                <input type="number" placeholder="Experience (years) *" value={newCaregiver.experience} onChange={(e) => setNewCaregiver({...newCaregiver, experience: parseInt(e.target.value)})} required style={inputStyle} />
-                <input type="number" placeholder="Hourly Rate (₹) *" value={newCaregiver.hourlyRate} onChange={(e) => setNewCaregiver({...newCaregiver, hourlyRate: parseInt(e.target.value)})} required style={inputStyle} />
-                <input type="number" placeholder="Daily Rate (₹) *" value={newCaregiver.dailyRate} onChange={(e) => setNewCaregiver({...newCaregiver, dailyRate: parseInt(e.target.value)})} required style={inputStyle} />
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.5rem' }}>
-                <button type="submit" style={{ padding: '0.75rem 2rem', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: 'bold', cursor: 'pointer', flex: 1 }}>✅ Add Caregiver</button>
-                <button type="button" onClick={() => setShowAddModal(false)} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', color: '#1e293b', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+       )}
     </div>
   );
 };
