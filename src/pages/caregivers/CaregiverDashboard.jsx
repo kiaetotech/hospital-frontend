@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { getCaregiverDashboard, toggleCaregiverAvailability } from '../../services/api';
+import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes } from '../../services/api';
 
 const CaregiverDashboard = () => {
   const navigate = useNavigate();
@@ -12,13 +12,16 @@ const CaregiverDashboard = () => {
   const [stats, setStats] = useState({});
   const [profile, setProfile] = useState(null);
   const [isAvailable, setIsAvailable] = useState(true);
-  const [recentBookings, setRecentBookings] = useState([]);
+  const [adminNotes, setAdminNotes] = useState([]);
+  const [verificationStatus, setVerificationStatus] = useState('pending');
+  const [notesLoading, setNotesLoading] = useState(false);
 
   const token = localStorage.getItem('caregiverToken');
   const providerId = localStorage.getItem('providerId') || localStorage.getItem('caregiverId');
 
-  const sidebarItems = [
+    const sidebarItems = [
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+    { id: 'notifications', label: 'Notifications', icon: '🔔' },
     { id: 'bookings', label: 'Bookings', icon: '📅' },
     { id: 'earnings', label: 'Earnings', icon: '💰' },
     { id: 'profile', label: 'My Profile', icon: '👤' },
@@ -28,9 +31,15 @@ const CaregiverDashboard = () => {
     { id: 'settings', label: 'Settings', icon: '⚙️' }
   ];
 
-  useEffect(() => {
+    useEffect(() => {
     loadDashboardData();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'notifications') {
+      loadNotes();
+    }
+  }, [activeTab]);
 
   const loadDashboardData = async () => {
     setLoading(true);
@@ -69,6 +78,19 @@ const CaregiverDashboard = () => {
     }
   };
 
+  const loadNotes = async () => {
+    setNotesLoading(true);
+    try {
+      const res = await getCaregiverAdminNotes();
+      setAdminNotes(res.data?.data?.notes || []);
+      setVerificationStatus(res.data?.data?.verificationStatus || 'pending');
+    } catch (e) {
+      console.error('Failed to load admin notes:', e);
+    } finally {
+      setNotesLoading(false);
+    }
+  };
+
   const handleToggleAvailability = async () => {
     try {
       const response = await toggleCaregiverAvailability({ isActive: !isAvailable });
@@ -88,6 +110,56 @@ const CaregiverDashboard = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+            case 'notifications':
+        return (
+          <div>
+            <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                <h3 style={{ fontWeight: 'bold', fontSize: '1.1rem', margin: 0 }}>🔔 Notifications from Admin</h3>
+                <span style={{
+                  padding: '0.25rem 0.75rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.75rem',
+                  fontWeight: '600',
+                  backgroundColor: verificationStatus === 'cleared' ? '#d1fae5' : verificationStatus === 'needs_more_info' ? '#fef3c7' : verificationStatus === 'failed' ? '#fecaca' : '#f1f5f9',
+                  color: verificationStatus === 'cleared' ? '#065f46' : verificationStatus === 'needs_more_info' ? '#92400e' : verificationStatus === 'failed' ? '#991b1b' : '#64748b'
+                }}>
+                  {verificationStatus.replace('_', ' ').toUpperCase()}
+                </span>
+              </div>
+
+              {notesLoading ? (
+                <p style={{ color: '#64748b', textAlign: 'center', padding: '2rem' }}>Loading...</p>
+              ) : adminNotes.length > 0 ? (
+                <div>
+                  {adminNotes.map((n, i) => {
+                    const icon = n.action === 'request_docs' ? '📄' : n.action === 'reject' ? '❌' : n.action === 'approve' ? '✅' : '💬';
+                    const color = n.action === 'request_docs' ? '#f59e0b' : n.action === 'reject' ? '#ef4444' : n.action === 'approve' ? '#10b981' : '#3b82f6';
+                    return (
+                      <div key={i} style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem', marginBottom: '0.75rem', borderLeft: `4px solid ${color}` }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                          <span style={{ fontWeight: '600', color, fontSize: '0.85rem' }}>
+                            {icon} {n.action === 'request_docs' ? 'Documents Requested' : n.action === 'reject' ? 'Rejected' : n.action === 'approve' ? 'Approved' : 'Message from Admin'}
+                          </span>
+                          <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>
+                            {new Date(n.createdAt).toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        <p style={{ color: '#1e293b', margin: 0, fontSize: '0.9rem', whiteSpace: 'pre-wrap' }}>{n.note}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+                  <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🔔</div>
+                  <p>No notifications from admin yet</p>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+
       case 'dashboard':
         return (
           <div>

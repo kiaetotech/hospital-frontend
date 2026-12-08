@@ -10,7 +10,11 @@ const AdminCaregivers = () => {
   const [pendingCaregivers, setPendingCaregivers] = useState([]);
   const [services, setServices] = useState([]);
   const [stats, setStats] = useState({});
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showRequestDocsModal, setShowRequestDocsModal] = useState(false);
+  const [showMessageModal, setShowMessageModal] = useState(false);
+  const [activeCaregiver, setActiveCaregiver] = useState(null);
+  const [modalText, setModalText] = useState('');
   const [newCaregiver, setNewCaregiver] = useState({
     name: '', age: '', gender: 'male', phone: '', email: '', address: '',
     specialization: 'elder_care', experience: 0, certifications: [],
@@ -50,14 +54,47 @@ setCaregivers(allRes.data?.data || []);
     }
   };
 
-  const verifyCaregiver = async (id, status) => {
+    const verifyCaregiver = async (id, status, reason) => {
     try {
-      await api.put(`/caregivers/admin/verify/${id}`, { status });
+      await api.put(`/caregivers/admin/verify/${id}`, { status, reason });
       alert(`Caregiver ${status}!`);
       loadData();
     } catch (error) {
-      alert('Failed: ' + error.message);
+      alert('Failed: ' + (error.response?.data?.message || error.message));
     }
+  };
+
+  const requestDocs = async () => {
+    if (!modalText.trim()) return alert('Message is required');
+    try {
+      await api.put(`/caregivers/admin/${activeCaregiver.id}/request-docs`, { message: modalText.trim() });
+      alert('Document request sent!');
+      setShowRequestDocsModal(false);
+      setModalText('');
+      loadData();
+    } catch (error) {
+      alert('Failed: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const sendMessage = async () => {
+    if (!modalText.trim()) return alert('Message is required');
+    try {
+      await api.post(`/caregivers/admin/${activeCaregiver.id}/message`, { message: modalText.trim() });
+      alert('Message sent!');
+      setShowMessageModal(false);
+      setModalText('');
+      loadData();
+    } catch (error) {
+      alert('Failed: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  const submitReject = () => {
+    if (!modalText.trim()) return alert('Rejection reason is required');
+    verifyCaregiver(activeCaregiver.id, 'rejected', modalText.trim());
+    setShowRejectModal(false);
+    setModalText('');
   };
 
   const toggleAvailability = async (id, isAvailable) => {
@@ -171,14 +208,16 @@ setCaregivers(allRes.data?.data || []);
                   </div>
                   <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                     <button onClick={() => verifyCaregiver(c.id, 'approved')} style={buttonStyles.approve}>✅ Approve</button>
-                    <button onClick={() => verifyCaregiver(c.id, 'rejected')} style={buttonStyles.reject}>❌ Reject</button>
+<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowRejectModal(true); }} style={buttonStyles.reject}>❌ Reject</button>
+<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowRequestDocsModal(true); }} style={{ ...buttonStyles.approve, backgroundColor: '#f59e0b' }}>📄 Request Docs</button>
+<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowMessageModal(true); }} style={{ ...buttonStyles.approve, backgroundColor: '#3b82f6' }}>💬 Message</button>
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {caregivers.filter(c => c.isVerified !== false).map(c => (
+          {caregivers.map(c => (
             <div key={c.id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1rem', marginBottom: '0.5rem', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
                 <h4 style={{ fontWeight: 'bold' }}>{c.name}</h4>
@@ -192,6 +231,8 @@ setCaregivers(allRes.data?.data || []);
                 <button onClick={() => toggleAvailability(c.id, c.isActive)} style={buttonStyles.toggle}>
   		{c.isActive ? '⏸️ Unavailable' : '▶️ Available'}
 		</button>
+		<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowRequestDocsModal(true); }} style={{ ...buttonStyles.toggle, backgroundColor: '#f59e0b' }}>📄</button>
+<button onClick={() => { setActiveCaregiver(c); setModalText(''); setShowMessageModal(true); }} style={{ ...buttonStyles.toggle, backgroundColor: '#3b82f6' }}>💬</button>
                 <button onClick={() => deleteCaregiver(c.id)} style={buttonStyles.delete}>🗑️</button>
               </div>
             </div>
@@ -236,6 +277,48 @@ setCaregivers(allRes.data?.data || []);
           </div>
         </div>
        )}
+            {/* Reject Modal */}
+      {showRejectModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '500px', width: '95%' }}>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>❌ Reject {activeCaregiver?.name}</h3>
+            <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '0.5rem' }}>This reason will be shown to the caregiver.</p>
+            <textarea value={modalText} onChange={(e) => setModalText(e.target.value)} rows={4} placeholder="e.g., Government ID is expired. Please re-upload a valid ID." style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.95rem' }} />
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+              <button onClick={submitReject} style={{ ...buttonStyles.reject, flex: 1 }}>Confirm Reject</button>
+              <button onClick={() => { setShowRejectModal(false); setModalText(''); }} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Request Docs Modal */}
+      {showRequestDocsModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '500px', width: '95%' }}>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>📄 Request Documents from {activeCaregiver?.name}</h3>
+            <textarea value={modalText} onChange={(e) => setModalText(e.target.value)} rows={4} placeholder="e.g., Please re-upload your nursing certification — the image is blurry." style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.95rem' }} />
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+              <button onClick={requestDocs} style={{ ...buttonStyles.approve, flex: 1, backgroundColor: '#f59e0b' }}>Send Request</button>
+              <button onClick={() => { setShowRequestDocsModal(false); setModalText(''); }} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Message Modal */}
+      {showMessageModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '500px', width: '95%' }}>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>💬 Message {activeCaregiver?.name}</h3>
+            <textarea value={modalText} onChange={(e) => setModalText(e.target.value)} rows={4} placeholder="e.g., We received a complaint about your last booking. Please respond within 48 hours." style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.95rem' }} />
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+              <button onClick={sendMessage} style={{ ...buttonStyles.approve, flex: 1, backgroundColor: '#3b82f6' }}>Send Message</button>
+              <button onClick={() => { setShowMessageModal(false); setModalText(''); }} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
