@@ -323,9 +323,9 @@ setCaregivers(allRes.data?.data || []);
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{c.hourlyRate}/hr | ₹{c.dailyRate}/day | ⭐ {c.rating || 'N/A'}</p>
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                <span style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem', backgroundColor: c.isAvailable ? '#dcfce7' : '#fee2e2', color: c.isAvailable ? '#166534' : '#dc2626' }}>
-                  {c.isAvailable ? '🟢 Available' : '🔴 Unavailable'}
-                </span>
+                <span style={{ padding: '2px 8px', borderRadius: '10px', fontSize: '0.75rem', backgroundColor: c.isActive ? '#dcfce7' : '#fee2e2', color: c.isActive ? '#166534' : '#dc2626' }}>
+  {c.isActive ? '🟢 Available' : '🔴 Unavailable'}
+</span>
                 <button onClick={() => toggleAvailability(c.id, c.isActive)} style={buttonStyles.toggle}>
   		{c.isActive ? '⏸️ Unavailable' : '▶️ Available'}
 		</button>
