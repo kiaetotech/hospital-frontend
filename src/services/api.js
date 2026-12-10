@@ -296,6 +296,9 @@ export const getCaregiverProfile = () => api.get('/caregivers/profile/me');
 export const getCaregiverUnreadCount = () => api.get('/caregivers/me/notes/unread-count');
 export const markCaregiverNotesRead = () => api.put('/caregivers/me/notes/read');
 export const replyToAdminNote = (data) => api.post('/caregivers/me/reply', data);
+export const getCaregiverEarnings = () => api.get('/caregivers/earnings');
+export const getCaregiverSettlements = () => api.get('/caregivers/settlements');
+export const requestCaregiverSettlement = (data) => api.post('/caregivers/settlements/request', data);
 export const uploadCaregiverFile = (formData) => api.post('/caregivers/me/upload', formData, {
   headers: { 'Content-Type': 'multipart/form-data' },
 });

@@ -20,6 +20,8 @@ const AdminCaregivers = () => {
   const [unreadByCaregiver, setUnreadByCaregiver] = useState({});
   const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
   const [caregiverNotes, setCaregiverNotes] = useState([]);
+  const [settlements, setSettlements] = useState([]);
+  const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [newCaregiver, setNewCaregiver] = useState({
     name: '', age: '', gender: 'male', phone: '', email: '', address: '',
     specialization: 'elder_care', experience: 0, certifications: [],
@@ -78,6 +80,8 @@ setCaregivers(allRes.data?.data || []);
       } else if (tab === 'services') {
         const res = await api.get('/caregivers/admin/services');
         setServices(res.data?.data || []);
+      } else if (tab === 'settlements') {
+        loadSettlements();
       }
     } catch (error) {
       console.error('Failed to load data:', error);
@@ -87,6 +91,36 @@ setCaregivers(allRes.data?.data || []);
     } finally {
       setLoading(false);
     }
+  };
+
+    const loadSettlements = async () => {
+    setSettlementsLoading(true);
+    try {
+      const res = await api.get('/caregivers/admin/settlements');
+      setSettlements(res.data?.data || []);
+    } catch (e) {
+      console.error('Failed to load settlements:', e);
+    } finally {
+      setSettlementsLoading(false);
+    }
+  };
+
+  const handleApproveSettlement = async (id) => {
+    if (!window.confirm('Approve this settlement?')) return;
+    try {
+      await api.put(`/caregivers/admin/settlements/${id}/approve`, { notes: 'Approved by admin' });
+      alert('Approved!');
+      loadSettlements();
+    } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
+  };
+
+  const handlePaySettlement = async (id) => {
+    if (!window.confirm('Mark as PAID? This creates a payout record.')) return;
+    try {
+      await api.put(`/caregivers/admin/settlements/${id}/pay`, {});
+      alert('Marked as paid!');
+      loadSettlements();
+    } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
   };
 
     const verifyCaregiver = async (id, status, reason) => {
@@ -225,11 +259,12 @@ setCaregivers(allRes.data?.data || []);
 
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '2rem', flexWrap: 'wrap', backgroundColor: 'white', padding: '0.5rem', borderRadius: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
         {[
-          { id: 'dashboard', label: '📊 Dashboard' },
-          { id: 'caregivers', label: '🏠 Caregivers' },
-          { id: 'services', label: '📋 Services' },
-          { id: 'reports', label: '📈 Reports' },
-        ].map(t => (
+  	{ id: 'dashboard', label: '📊 Dashboard' },
+  	{ id: 'caregivers', label: '🏠 Caregivers' },
+  	{ id: 'services', label: '📋 Services' },
+  	{ id: 'reports', label: '📈 Reports' },
+  	{ id: 'settlements', label: '💰 Settlements' },
+       ].map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: '0.75rem 1.25rem', backgroundColor: tab === t.id ? '#8b5cf6' : 'transparent', color: tab === t.id ? 'white' : '#1e293b', border: 'none', borderRadius: '0.5rem', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.9rem' }}>{t.label}</button>
         ))}
       </div>
@@ -352,6 +387,56 @@ setCaregivers(allRes.data?.data || []);
                 <p style={{ color: '#64748b', fontSize: '0.85rem' }}>💰 ₹{s.price} | ⏱️ {s.duration} mins</p>
               </div>
             ))
+          )}
+        </div>
+      )}
+
+	      {tab === 'settlements' && !loading && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontWeight: 'bold', color: '#1e293b', fontSize: '1.3rem', margin: 0 }}>💰 Caregiver Settlements ({settlements.length})</h2>
+            <button onClick={loadSettlements} style={{ padding: '0.5rem 1rem', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer' }}>🔄 Refresh</button>
+          </div>
+          {settlementsLoading ? <p style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</p> : settlements.length > 0 ? (
+            <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                      <th style={{ padding: '0.75rem', color: '#64748b' }}>Settlement ID</th>
+                      <th style={{ padding: '0.75rem', color: '#64748b' }}>Amount</th>
+                      <th style={{ padding: '0.75rem', color: '#64748b' }}>Status</th>
+                      <th style={{ padding: '0.75rem', color: '#64748b' }}>Requested</th>
+                      <th style={{ padding: '0.75rem', color: '#64748b' }}>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {settlements.map(s => (
+                      <tr key={s._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '0.85rem' }}>{s.settlementId}</td>
+                        <td style={{ padding: '0.75rem', fontWeight: '600' }}>₹{s.amount.toLocaleString()}</td>
+                        <td style={{ padding: '0.75rem' }}>
+                          <span style={{ padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '600', backgroundColor: s.status === 'settled' ? '#d1fae5' : s.status === 'processing' ? '#fef3c7' : s.status === 'failed' ? '#fecaca' : '#f1f5f9', color: s.status === 'settled' ? '#065f46' : s.status === 'processing' ? '#92400e' : s.status === 'failed' ? '#991b1b' : '#64748b' }}>
+                            {s.status.toUpperCase()}
+                          </span>
+                        </td>
+                        <td style={{ padding: '0.75rem', color: '#64748b' }}>{new Date(s.createdAt).toLocaleDateString('en-IN')}</td>
+                        <td style={{ padding: '0.75rem' }}>
+                          {s.status === 'pending' && <button onClick={() => handleApproveSettlement(s._id)} style={{ ...buttonStyles.approve, marginRight: '0.5rem' }}>✅ Approve</button>}
+                          {s.status === 'processing' && <button onClick={() => handlePaySettlement(s._id)} style={{ ...buttonStyles.approve, backgroundColor: '#059669' }}>💸 Mark Paid</button>}
+                          {s.status === 'settled' && <span style={{ color: '#059669', fontWeight: '600', fontSize: '0.85rem' }}>✅ Paid</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>💰</div>
+              <p>No settlements yet</p>
+            </div>
           )}
         </div>
       )}

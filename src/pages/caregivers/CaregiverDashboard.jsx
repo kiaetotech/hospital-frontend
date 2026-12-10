@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote, uploadCaregiverFile } from '../../services/api';
+import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote, uploadCaregiverFile, getCaregiverEarnings, getCaregiverSettlements, requestCaregiverSettlement } from '../../services/api';
 
 const CaregiverDashboard = () => {
   const navigate = useNavigate();
@@ -17,6 +17,11 @@ const CaregiverDashboard = () => {
   const [verificationStatus, setVerificationStatus] = useState('pending');
   const [notesLoading, setNotesLoading] = useState(false);
   const [unreadNotes, setUnreadNotes] = useState(0);
+  const [earnings, setEarnings] = useState(null);
+  const [settlements, setSettlements] = useState([]);
+  const [earningsLoading, setEarningsLoading] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [toast, setToast] = useState(null);
 
   const token = localStorage.getItem('caregiverToken');
   const providerId = localStorage.getItem('providerId') || localStorage.getItem('caregiverId');
@@ -37,17 +42,35 @@ const CaregiverDashboard = () => {
     loadDashboardData();
   }, []);
 
-  useEffect(() => {
-    loadUnreadCount();
-    const interval = setInterval(loadUnreadCount, 60000);
-    return () => clearInterval(interval);
-  }, []);
+  const prevUnreadRef = useRef(0);
+
+useEffect(() => {
+  const poll = async () => {
+    try {
+      const res = await getCaregiverUnreadCount();
+      const newCount = res.data?.count || 0;
+      if (newCount > prevUnreadRef.current) {
+        setToast(`🔔 ${newCount} new message${newCount > 1 ? 's' : ''} from admin`);
+        setTimeout(() => setToast(null), 6000);
+      }
+      prevUnreadRef.current = newCount;
+      setUnreadNotes(newCount);
+    } catch (e) { console.error(e); }
+  };
+  poll();
+  const interval = setInterval(poll, 30000);
+  return () => clearInterval(interval);
+}, []);
 
   useEffect(() => {
     if (activeTab === 'notifications') {
       loadNotes();
       markNotesRead();
     }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === 'earnings') loadEarnings();
   }, [activeTab]);
 
   const loadUnreadCount = async () => {
@@ -62,6 +85,37 @@ const CaregiverDashboard = () => {
       await markCaregiverNotesRead();
       setUnreadNotes(0);
     } catch (e) { console.error(e); }
+  };
+
+    const loadEarnings = async () => {
+    setEarningsLoading(true);
+    try {
+      const [earnRes, settRes] = await Promise.all([
+        getCaregiverEarnings(),
+        getCaregiverSettlements(),
+      ]);
+      setEarnings(earnRes.data?.data);
+      setSettlements(settRes.data?.data || []);
+    } catch (e) {
+      console.error('Failed to load earnings:', e);
+    } finally {
+      setEarningsLoading(false);
+    }
+  };
+
+  const handleRequestSettlement = async () => {
+    if (!earnings?.availableForSettlement || requesting) return;
+    if (!window.confirm(`Request settlement for ₹${earnings.availableForSettlement.toLocaleString()}?`)) return;
+    setRequesting(true);
+    try {
+      await requestCaregiverSettlement({ period: 'manual' });
+      alert('Settlement requested! Admin will process within 3-5 business days.');
+      loadEarnings();
+    } catch (e) {
+      alert('Failed: ' + (e.response?.data?.message || e.message));
+    } finally {
+      setRequesting(false);
+    }
   };
 
   const loadDashboardData = async () => {
@@ -415,49 +469,81 @@ const CaregiverDashboard = () => {
           </div>
         );
 
-      case 'earnings':
+                  case 'earnings':
         return (
           <div>
-            <div style={{
-              backgroundColor: 'white',
-              borderRadius: '0.75rem',
-              padding: '1.5rem',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-              textAlign: 'center'
-            }}>
-              <h3 style={{ fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '1rem' }}>💰 Earnings Overview</h3>
-              <div style={{ fontSize: '3rem', fontWeight: 'bold', color: '#059669', marginBottom: '0.5rem' }}>
-                ₹{stats.totalRevenue?.toLocaleString() || '0'}
-              </div>
-              <p style={{ color: '#64748b' }}>Total Earnings</p>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '1rem',
-                marginTop: '1.5rem'
-              }}>
-                <div style={{
-                  padding: '1rem',
-                  backgroundColor: '#f0fdf4',
-                  borderRadius: '0.5rem'
-                }}>
-                  <p style={{ color: '#065f46', fontWeight: '600', fontSize: '0.9rem' }}>Completed</p>
-                  <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#059669' }}>
-                    {stats.completedBookings || 0}
-                  </p>
-                </div>
-                <div style={{
-                  padding: '1rem',
-                  backgroundColor: '#eff6ff',
-                  borderRadius: '0.5rem'
-                }}>
-                  <p style={{ color: '#1e40af', fontWeight: '600', fontSize: '0.9rem' }}>Total Bookings</p>
-                  <p style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#3b82f6' }}>
-                    {stats.totalBookings || 0}
-                  </p>
-                </div>
-              </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h3 style={{ fontWeight: 'bold', fontSize: '1.1rem', margin: 0 }}>💰 Earnings & Settlements</h3>
+              <button onClick={loadEarnings} style={{ padding: '0.4rem 1rem', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.85rem' }}>🔄 Refresh</button>
             </div>
+
+            {earningsLoading ? (
+              <p style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</p>
+            ) : (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+                  <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #059669' }}>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>Total Earned</p>
+                    <p style={{ fontSize: '1.6rem', fontWeight: 'bold', color: '#059669', margin: '0.25rem 0 0' }}>₹{(earnings?.totalEarned || 0).toLocaleString()}</p>
+                  </div>
+                  <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #2563eb' }}>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>Available for Settlement</p>
+                    <p style={{ fontSize: '1.6rem', fontWeight: 'bold', color: '#2563eb', margin: '0.25rem 0 0' }}>₹{(earnings?.availableForSettlement || 0).toLocaleString()}</p>
+                  </div>
+                  <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #f59e0b' }}>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>Pending Settlement</p>
+                    <p style={{ fontSize: '1.6rem', fontWeight: 'bold', color: '#f59e0b', margin: '0.25rem 0 0' }}>₹{(earnings?.pendingSettlement || 0).toLocaleString()}</p>
+                  </div>
+                  <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #64748b' }}>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: 0 }}>Settled</p>
+                    <p style={{ fontSize: '1.6rem', fontWeight: 'bold', color: '#64748b', margin: '0.25rem 0 0' }}>₹{(earnings?.settledAmount || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '2rem' }}>
+                  <button onClick={handleRequestSettlement} disabled={!earnings?.availableForSettlement || requesting} style={{ padding: '0.75rem 2rem', backgroundColor: earnings?.availableForSettlement ? '#059669' : '#94a3b8', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', fontSize: '0.95rem', cursor: earnings?.availableForSettlement && !requesting ? 'pointer' : 'not-allowed' }}>
+                    {requesting ? '⏳ Requesting...' : `Request Settlement (₹${(earnings?.availableForSettlement || 0).toLocaleString()})`}
+                  </button>
+                  <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '0.5rem' }}>Settlement requests are processed within 3-5 business days.</p>
+                </div>
+
+                <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+                  <h4 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>📋 Settlement History</h4>
+                  {settlements.length > 0 ? (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                        <thead>
+                          <tr style={{ borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                            <th style={{ padding: '0.75rem', color: '#64748b' }}>Settlement ID</th>
+                            <th style={{ padding: '0.75rem', color: '#64748b' }}>Amount</th>
+                            <th style={{ padding: '0.75rem', color: '#64748b' }}>Status</th>
+                            <th style={{ padding: '0.75rem', color: '#64748b' }}>Requested</th>
+                            <th style={{ padding: '0.75rem', color: '#64748b' }}>Settled</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {settlements.map(s => (
+                            <tr key={s._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                              <td style={{ padding: '0.75rem', fontFamily: 'monospace', fontSize: '0.85rem' }}>{s.settlementId}</td>
+                              <td style={{ padding: '0.75rem', fontWeight: '600' }}>₹{s.amount.toLocaleString()}</td>
+                              <td style={{ padding: '0.75rem' }}>
+                                <span style={{ padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '600', backgroundColor: s.status === 'settled' ? '#d1fae5' : s.status === 'processing' ? '#fef3c7' : s.status === 'failed' ? '#fecaca' : '#f1f5f9', color: s.status === 'settled' ? '#065f46' : s.status === 'processing' ? '#92400e' : s.status === 'failed' ? '#991b1b' : '#64748b' }}>
+                                  {s.status.toUpperCase()}
+                                </span>
+                              </td>
+                              <td style={{ padding: '0.75rem', color: '#64748b' }}>{new Date(s.createdAt).toLocaleDateString('en-IN')}</td>
+                              <td style={{ padding: '0.75rem', color: '#64748b' }}>{s.settledAt ? new Date(s.settledAt).toLocaleDateString('en-IN') : '—'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>No settlements yet. Click "Request Settlement" above to request a payout.</p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         );
 
@@ -590,19 +676,38 @@ const CaregiverDashboard = () => {
     );
   }
 
-  return (
-    <ProviderDashboardLayout
-      title="Caregiver Portal"
-      icon="🏠"
-      sidebarItems={sidebarItems}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      userName={profile?.fullName || 'Caregiver'}
-      userRole={`${profile?.serviceType || 'Home Care'} Provider`}
-      logout={handleLogout}
-    >
-      {renderContent()}
-    </ProviderDashboardLayout>
+    return (
+    <>
+      {toast && (
+        <div style={{
+          position: 'fixed',
+          top: '1rem',
+          right: '1rem',
+          zIndex: 9999,
+          backgroundColor: '#1e293b',
+          color: 'white',
+          padding: '0.75rem 1.25rem',
+          borderRadius: '0.5rem',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+          fontWeight: '600',
+          fontSize: '0.9rem',
+        }}>
+          {toast}
+        </div>
+      )}
+      <ProviderDashboardLayout
+        title="Caregiver Portal"
+        icon="🏠"
+        sidebarItems={sidebarItems}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        userName={profile?.fullName || 'Caregiver'}
+        userRole={`${profile?.serviceType || 'Home Care'} Provider`}
+        logout={handleLogout}
+      >
+        {renderContent()}
+      </ProviderDashboardLayout>
+    </>
   );
 };
 
