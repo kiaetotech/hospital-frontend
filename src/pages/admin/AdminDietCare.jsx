@@ -46,6 +46,10 @@ const AdminDietCare = () => {
   const [report, setReport] = useState(null);
   const [nutritionists, setNutritionists] = useState([]);
   const [consultations, setConsultations] = useState([]);
+  const [foodSearch, setFoodSearch] = useState('');
+  const [foodFilter, setFoodFilter] = useState('all'); // all, verified, pending, rejected
+  const [foodPage, setFoodPage] = useState(1);
+  const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
     setLoading(true); setMessage('');
@@ -211,24 +215,100 @@ const AdminDietCare = () => {
             </div>
           )}
 
-          {!loading && tab === 'foods' && (
-            <Panel title={`Nutrition food records (${foods.length})`}>
-              <div style={{ maxHeight: 600, overflowY: 'auto' }}>
-                {foods.length === 0 ? <Empty text="No food records." /> : foods.map(x => (
-                  <Item key={x._id}>
-                    <div>
-                      <b>{x.name}</b>
-                      <div style={{fontSize:12, color:'#64748b'}}>{x.foodType} • {x.active?'Active':'Inactive'} • {x.verification?.status||'unverified'} • {x.verification?.sourceName||'No source'}</div>
+                    {!loading && tab === 'foods' && (() => {
+            // Filter foods based on search and status
+            const filtered = foods.filter(f => {
+              const matchesSearch = f.name.toLowerCase().includes(foodSearch.toLowerCase());
+              const status = f.verification?.status || 'pending';
+              const matchesFilter = foodFilter === 'all' || status === foodFilter;
+              return matchesSearch && matchesFilter;
+            });
+            
+            // Pagination
+            const totalPages = Math.ceil(filtered.length / FOODS_PER_PAGE);
+            const paginated = filtered.slice((foodPage - 1) * FOODS_PER_PAGE, foodPage * FOODS_PER_PAGE);
+
+            return (
+              <Panel title={`Nutrition Food Records (${filtered.length} found)`}>
+                {/* Search and Filters */}
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Search foods..." 
+                    value={foodSearch}
+                    onChange={(e) => { setFoodSearch(e.target.value); setFoodPage(1); }}
+                    style={{ ...input, flex: 1, minWidth: 200 }}
+                  />
+                  <select 
+                    value={foodFilter} 
+                    onChange={(e) => { setFoodFilter(e.target.value); setFoodPage(1); }}
+                    style={{ ...input, width: 180 }}
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="verified">Verified</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+
+                {/* Table */}
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Food Name</th>
+                        <th style={{ padding: '10px 8px' }}>Calories</th>
+                        <th style={{ padding: '10px 8px' }}>Protein</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paginated.length === 0 ? (
+                        <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No foods match your search.</td></tr>
+                      ) : paginated.map(x => {
+                        const status = x.verification?.status || 'unverified';
+                        return (
+                          <tr key={x._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                            <td style={{ padding: '10px 8px' }}>
+                              <div style={{ fontWeight: 600, color: '#1e293b' }}>{x.name}</div>
+                              <div style={{ fontSize: 11, color: '#64748b' }}>{x.category} • {x.servingSize}</div>
+                            </td>
+                            <td style={{ padding: '10px 8px' }}>{x.nutrition?.calories} kcal</td>
+                            <td style={{ padding: '10px 8px' }}>{x.nutrition?.proteinG}g</td>
+                            <td style={{ padding: '10px 8px' }}>
+                              <span style={{
+                                padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                                background: status === 'verified' ? '#dcfce7' : status === 'rejected' ? '#fee2e2' : '#fef3c7',
+                                color: status === 'verified' ? '#16a34a' : status === 'rejected' ? '#dc2626' : '#d97706'
+                              }}>
+                                {status.toUpperCase()}
+                              </span>
+                            </td>
+                            <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                              <button onClick={() => verifyFood(x._id, 'verified')} style={{ ...good, padding: '4px 8px', fontSize: 11, marginRight: 4 }}>Verify</button>
+                              <button onClick={() => verifyFood(x._id, 'rejected')} style={{ ...bad, padding: '4px 8px', fontSize: 11 }}>Reject</button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16 }}>
+                    <span style={{ fontSize: 12, color: '#64748b' }}>Showing page {foodPage} of {totalPages}</span>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button onClick={() => setFoodPage(p => Math.max(1, p - 1))} disabled={foodPage === 1} style={{ ...btn, padding: '4px 12px', fontSize: 12 }}>Previous</button>
+                      <button onClick={() => setFoodPage(p => Math.min(totalPages, p + 1))} disabled={foodPage === totalPages} style={{ ...btn, padding: '4px 12px', fontSize: 12 }}>Next</button>
                     </div>
-                    <div style={{display:'flex', gap:6}}>
-                      <button onClick={()=>verifyFood(x._id,'verified')} style={good}>Verify</button>
-                      <button onClick={()=>verifyFood(x._id,'rejected')} style={bad}>Reject</button>
-                    </div>
-                  </Item>
-                ))}
-              </div>
-            </Panel>
-          )}
+                  </div>
+                )}
+              </Panel>
+            );
+          })()}
 
           {!loading && tab === 'memberships' && (
             <Panel title={`Memberships (${memberships.length})`}>
