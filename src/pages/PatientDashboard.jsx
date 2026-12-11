@@ -28,7 +28,7 @@ const SERVICE_CARDS = [
   { icon: FaShieldAlt,  name: 'Health Insurance',        desc: 'Compare & buy health plans',               route: '/insurance',     color: '#2563eb', bg: '#eff6ff' },
   { icon: FaCreditCard, name: 'Health EMI / Loan',       desc: '0% EMI on treatments',                     route: '/financing',     color: '#7c3aed', bg: '#f5f3ff' },
   { icon: FaBuilding,   name: 'Corporate Health',        desc: 'Employee wellness programs',                route: '/corporate',     color: '#059669', bg: '#ecfdf5' },
-  { icon: FaUtensils,   name: 'DietCare',                desc: 'Personalized Indian meal planning',         route: '/dietcare',      color: '#ea580c', bg: '#fff7ed', badge: 'Soon', disabled: true }
+  { icon: FaUtensils,   name: 'DietCare',                desc: 'Personalized Indian meal planning',         route: '/dietcare',      color: '#ea580c', bg: '#fff7ed' }
 ];
 
 // ============================================
@@ -49,7 +49,7 @@ const RECOMMENDED_PILLS = [
   { label: 'Doctors',       route: '/online-doctor' },
   { label: 'Diagnostics',   route: '/diagnostics' },
   { label: 'Home Care',     route: '/caregivers' },
-  { label: 'DietCare',      route: '/dietcare', disabled: true }
+  { label: 'DietCare',      route: '/dietcare' }
 ];
 
 // ============================================
@@ -440,31 +440,30 @@ const PatientDashboard = () => {
             <span className="text-gray-400">→</span>
             <JourneyPill label="Home Care" color="orange" />
             <span className="text-gray-400">→</span>
-            <JourneyPill label="DietCare" color="orange" disabled />
+            <JourneyPill label="DietCare" color="orange" />
           </div>
         </div>
 
         {/* ========== DIETCARE ========== */}
-        <div className="bg-gradient-to-r from-orange-50 to-white border-2 border-orange-200 rounded-xl p-5 mb-8">
-          <div className="flex items-start gap-4 flex-wrap">
-            <div className="text-4xl">🥗</div>
-            <div className="flex-1 min-w-[200px]">
-              <h3 className="font-bold text-gray-800 mb-1 flex items-center gap-2">
-                DIETCARE
-                <span className="text-[10px] bg-orange-500 text-white px-2 py-0.5 rounded-full font-bold">SOON</span>
-              </h3>
-              <p className="text-sm text-gray-600 mb-3">Personalized Indian meal planning</p>
-              <div className="flex gap-2 flex-wrap">
-                <button disabled className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-200 text-gray-400 text-sm font-bold cursor-not-allowed">
-                  <FaLock className="text-xs" /> View My Plan
-                </button>
-                <button disabled className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-bold cursor-not-allowed opacity-60">
-                  <FaLock className="text-xs" /> Start DietCare
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+<div className="bg-gradient-to-r from-orange-50 to-white border-2 border-orange-200 rounded-xl p-5 mb-8">
+  <div className="flex items-start gap-4 flex-wrap">
+    <div className="text-4xl">🥗</div>
+    <div className="flex-1 min-w-[200px]">
+      <h3 className="font-bold text-gray-800 mb-1 flex items-center gap-2">
+        DIETCARE
+      </h3>
+      <p className="text-sm text-gray-600 mb-3">Personalized Indian meal planning</p>
+      <div className="flex gap-2 flex-wrap">
+        <button onClick={() => navigate('/dietcare')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-bold hover:bg-orange-600 transition-colors">
+          View My Plan
+        </button>
+        <button onClick={() => navigate('/dietcare')} className="flex items-center gap-1.5 px-4 py-2 rounded-lg border-2 border-orange-500 text-orange-600 text-sm font-bold hover:bg-orange-50 transition-colors">
+          Start DietCare
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 
         {/* ========== RECOMMENDED ========== */}
         <div className="mb-8">
