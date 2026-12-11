@@ -47,8 +47,7 @@ const SECTIONS = [
       { label: 'Insurance', path: '/admin/insurance', icon: FaShieldAlt },
       { label: 'Health EMI / Loan', path: '/admin/lenders', icon: FaCreditCard },
       { label: 'Corporate Health', path: '/admin/corporate', icon: FaBuilding },
-      // DietCare placeholder — add when tag is built
-      { label: 'DietCare (soon)', path: '/admin/dietcare', disabled: true },
+      { label: 'DietCare', path: '/admin/dietcare', icon: FaHospital },
     ],
   },
   {
