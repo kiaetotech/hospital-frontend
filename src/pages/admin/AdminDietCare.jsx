@@ -605,7 +605,8 @@ const AdminDietCare = () => {
           </div>
         </div>
       )}
-    </div> {/* <-- THIS CLOSES THE MAIN PAGE DIV */}
+      </div>
+    </div>
   );
 };
 
