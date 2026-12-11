@@ -158,7 +158,7 @@ const AdminDietCare = () => {
     { name: 'Sun', revenue: report?.membershipRevenue ? report.membershipRevenue / 7 : 0 },
   ];
 
-/ --- FINANCIAL CALCULATIONS ---
+// --- FINANCIAL CALCULATIONS ---
   const activeMembers = memberships.filter(m => m.status === 'active').length;
   const totalRevenue = memberships.reduce((sum, m) => sum + (m.amount || 0), 0);
   const refundedMemberships = memberships.filter(m => ['refunded', 'cancelled'].includes(m.status));
