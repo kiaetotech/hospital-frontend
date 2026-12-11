@@ -158,6 +158,14 @@ const AdminDietCare = () => {
     { name: 'Sun', revenue: report?.membershipRevenue ? report.membershipRevenue / 7 : 0 },
   ];
 
+/ --- FINANCIAL CALCULATIONS ---
+  const activeMembers = memberships.filter(m => m.status === 'active').length;
+  const totalRevenue = memberships.reduce((sum, m) => sum + (m.amount || 0), 0);
+  const refundedMemberships = memberships.filter(m => ['refunded', 'cancelled'].includes(m.status));
+  const totalRefunds = refundedMemberships.reduce((sum, m) => sum + (m.refundAmount || m.amount || 0), 0);
+  const netRevenue = totalRevenue - totalRefunds;
+  const failedPayments = memberships.filter(m => m.status === 'failed' || m.paymentStatus === 'failed').length;
+
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'Inter, sans-serif' }}>
       
@@ -347,7 +355,7 @@ const AdminDietCare = () => {
             );
           })()}
 
-                    {!loading && tab === 'memberships' && (() => {
+                              {!loading && tab === 'memberships' && (() => {
             const filtered = memberships.filter(m => {
               const userStr = `${m.userId?.name || ''} ${m.userId?.email || ''}`.toLowerCase();
               const matchesSearch = userStr.includes(memberSearch.toLowerCase());
@@ -356,76 +364,104 @@ const AdminDietCare = () => {
             });
 
             return (
-              <Panel title={`Memberships & Billing (${filtered.length} found)`}>
-                {/* Search and Filters */}
-                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
-                  <input 
-                    type="text" 
-                    placeholder="Search by user name or email..." 
-                    value={memberSearch}
-                    onChange={(e) => setMemberSearch(e.target.value)}
-                    style={{ ...input, flex: 1, minWidth: 200 }}
-                  />
-                  <select 
-                    value={memberFilter} 
-                    onChange={(e) => setMemberFilter(e.target.value)}
-                    style={{ ...input, width: 180 }}
-                  >
-                    <option value="all">All Statuses</option>
-                    <option value="active">Active</option>
-                    <option value="expired">Expired</option>
-                    <option value="cancelled">Cancelled</option>
-                    <option value="refunded">Refunded</option>
-                  </select>
+              <div>
+                {/* FINANCIAL KPI CARDS */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #10b981' }}>
+                    <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Total Revenue</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: '#10b981' }}>₹{totalRevenue.toLocaleString()}</div>
+                  </div>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #ef4444' }}>
+                    <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Total Refunded</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: '#ef4444' }}>₹{totalRefunds.toLocaleString()}</div>
+                  </div>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #3b82f6' }}>
+                    <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Net Revenue</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: '#3b82f6' }}>₹{netRevenue.toLocaleString()}</div>
+                  </div>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #f59e0b' }}>
+                    <div style={{ fontSize: 13, color: '#64748b', marginBottom: 4 }}>Active Members</div>
+                    <div style={{ fontSize: 24, fontWeight: 800, color: '#f59e0b' }}>{activeMembers}</div>
+                  </div>
                 </div>
 
-                {/* Table */}
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
-                        <th style={{ padding: '10px 8px' }}>User</th>
-                        <th style={{ padding: '10px 8px' }}>Plan</th>
-                        <th style={{ padding: '10px 8px' }}>Amount</th>
-                        <th style={{ padding: '10px 8px' }}>Expiry</th>
-                        <th style={{ padding: '10px 8px' }}>Status</th>
-                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filtered.length === 0 ? (
-                        <tr><td colSpan="6" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No memberships match your search.</td></tr>
-                      ) : filtered.map(m => (
-                        <tr key={m._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '10px 8px' }}>
-                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{m.userId?.name || 'Unknown User'}</div>
-                            <div style={{ fontSize: 11, color: '#64748b' }}>{m.userId?.email || 'No email'}</div>
-                          </td>
-                          <td style={{ padding: '10px 8px', textTransform: 'capitalize' }}>{m.plan}</td>
-                          <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{m.amount}</td>
-                          <td style={{ padding: '10px 8px' }}>{new Date(m.expiresAt).toLocaleDateString()}</td>
-                          <td style={{ padding: '10px 8px' }}>
-                            <span style={{
-                              padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
-                              background: m.status === 'active' ? '#dcfce7' : m.status === 'expired' ? '#f1f5f9' : '#fee2e2',
-                              color: m.status === 'active' ? '#16a34a' : m.status === 'expired' ? '#64748b' : '#dc2626'
-                            }}>
-                              {m.status.toUpperCase()}
-                            </span>
-                          </td>
-                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
-                            {m.status === 'active' && (
-                              <button onClick={() => refund(m)} style={{ ...bad, padding: '4px 10px', fontSize: 11 }}>
-                                Refund
-                              </button>
-                            )}
-                          </td>
+                <Panel title={`Transactions & Memberships (${filtered.length} found)`}>
+                  {/* Search and Filters */}
+                  <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                    <input 
+                      type="text" 
+                      placeholder="Search by user name or email..." 
+                      value={memberSearch}
+                      onChange={(e) => setMemberSearch(e.target.value)}
+                      style={{ ...input, flex: 1, minWidth: 200 }}
+                    />
+                    <select 
+                      value={memberFilter} 
+                      onChange={(e) => setMemberFilter(e.target.value)}
+                      style={{ ...input, width: 180 }}
+                    >
+                      <option value="all">All Statuses</option>
+                      <option value="active">Active</option>
+                      <option value="expired">Expired</option>
+                      <option value="refunded">Refunded</option>
+                      <option value="cancelled">Cancelled</option>
+                      <option value="failed">Failed Payments ({failedPayments})</option>
+                    </select>
+                  </div>
+
+                  {/* Table */}
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                      <thead>
+                        <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                          <th style={{ padding: '10px 8px' }}>User</th>
+                          <th style={{ padding: '10px 8px' }}>Plan</th>
+                          <th style={{ padding: '10px 8px' }}>Amount</th>
+                          <th style={{ padding: '10px 8px' }}>Refund</th>
+                          <th style={{ padding: '10px 8px' }}>Status</th>
+                          <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Panel>
+                      </thead>
+                      <tbody>
+                        {filtered.length === 0 ? (
+                          <tr><td colSpan="6" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No transactions match your search.</td></tr>
+                        ) : filtered.map(m => (
+                          <tr key={m._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                            <td style={{ padding: '10px 8px' }}>
+                              <div style={{ fontWeight: 600, color: '#1e293b' }}>{m.userId?.name || 'Unknown User'}</div>
+                              <div style={{ fontSize: 11, color: '#64748b' }}>{m.userId?.email || 'No email'}</div>
+                            </td>
+                            <td style={{ padding: '10px 8px', textTransform: 'capitalize' }}>{m.plan}</td>
+                            <td style={{ padding: '10px 8px', fontWeight: 600, color: '#10b981' }}>+₹{m.amount}</td>
+                            <td style={{ padding: '10px 8px', color: m.refundAmount ? '#ef4444' : '#94a3b8' }}>
+                              {m.refundAmount ? `-₹${m.refundAmount}` : '—'}
+                            </td>
+                            <td style={{ padding: '10px 8px' }}>
+                              <span style={{
+                                padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                                background: m.status === 'active' ? '#dcfce7' : m.status === 'refunded' ? '#fee2e2' : '#f1f5f9',
+                                color: m.status === 'active' ? '#16a34a' : m.status === 'refunded' ? '#dc2626' : '#64748b'
+                              }}>
+                                {m.status.toUpperCase()}
+                              </span>
+                            </td>
+                            <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                              {m.status === 'active' && (
+                                <button onClick={() => refund(m)} style={{ ...bad, padding: '4px 10px', fontSize: 11 }}>
+                                  Process Refund
+                                </button>
+                              )}
+                              {m.status === 'refunded' && (
+                                <span style={{ fontSize: 11, color: '#64748b' }}>Refunded</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              </div>
             );
           })()}
 
