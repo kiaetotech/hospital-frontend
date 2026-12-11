@@ -436,22 +436,19 @@ const AdminDietCare = () => {
                             <td style={{ padding: '10px 8px', color: m.refundAmount ? '#ef4444' : '#94a3b8' }}>
                               {m.refundAmount ? `-₹${m.refundAmount}` : '—'}
                             </td>
-                                                        <td style={{ padding: '10px 8px' }}>
+                              <td style={{ padding: '10px 8px' }}>
                               <span style={{
-                                padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
-                                background: 
-                                  m.status === 'active' ? '#dcfce7' : 
-                                  m.status === 'trial' ? '#dbeafe' : 
-                                  (m.status === 'refunded' || m.status === 'cancelled') ? '#fee2e2' : 
-                                  m.status === 'expired' ? '#fef3c7' : '#f1f5f9',
-                                color: 
-                                  m.status === 'active' ? '#16a34a' : 
-                                  m.status === 'trial' ? '#2563eb' : 
-                                  (m.status === 'refunded' || m.status === 'cancelled') ? '#dc2626' : 
-                                  m.status === 'expired' ? '#d97706' : '#64748b'
-                              }}>
-                                {m.status.toUpperCase()}
-                              </span>
+  padding: '4px 10px',
+  borderRadius: 20,
+  fontSize: 11,
+  fontWeight: 700,
+  display: 'inline-block',
+  backgroundColor: m.status === 'active' ? '#dcfce7' : m.status === 'trial' ? '#dbeafe' : m.status === 'expired' ? '#fef3c7' : m.status === 'refunded' ? '#fee2e2' : m.status === 'cancelled' ? '#fee2e2' : '#f1f5f9',
+  color: m.status === 'active' ? '#15803d' : m.status === 'trial' ? '#1d4ed8' : m.status === 'expired' ? '#92400e' : m.status === 'refunded' ? '#b91c1c' : m.status === 'cancelled' ? '#b91c1c' : '#475569',
+  border: '1px solid ' + (m.status === 'active' ? '#86efac' : m.status === 'trial' ? '#93c5fd' : m.status === 'expired' ? '#fcd34d' : m.status === 'refunded' ? '#fca5a5' : m.status === 'cancelled' ? '#fca5a5' : '#cbd5e1')
+}}>
+  {m.status.toUpperCase()}
+</span>
                             </td>
                             <td style={{ padding: '10px 8px', textAlign: 'right' }}>
                               {m.status === 'active' ? (
