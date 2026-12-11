@@ -451,10 +451,100 @@ const AdminDietCare = () => {
             </div>
           )}
           
-          {/* Fallback for other tabs to keep it functional */}
-          {!loading && !['review','foods','memberships','report'].includes(tab) && (
-            <Panel title={tab.toUpperCase()}>
-              <Empty text={`The ${tab} tab is functional, but will be fully styled in Phase 2.`} />
+                    {/* PROMOTIONS TAB */}
+          {!loading && tab === 'promotions' && (
+            <Panel title={`Sponsored Promotions (${promotions.length})`}>
+              {promotions.length === 0 ? <Empty text="No sponsored promotions." /> : promotions.map(p => (
+                <Item key={p._id}>
+                  <div>
+                    <b>{p.name}</b>
+                    <div style={{fontSize:12, color:'#64748b'}}>{p.brandName} • {p.adCategory} • {p.affiliate?.sponsorName}</div>
+                  </div>
+                  <button onClick={() => updateDietCareAdminPromotion(p._id, { active: !p.active }).then(load)} style={p.active ? bad : good}>
+                    {p.active ? 'Deactivate' : 'Activate'}
+                  </button>
+                </Item>
+              ))}
+            </Panel>
+          )}
+
+          {/* FEEDBACK TAB */}
+          {!loading && tab === 'feedback' && (
+            <Panel title={`Patient Feedback (${feedback.length})`}>
+              {feedback.length === 0 ? <Empty text="No feedback." /> : feedback.map(f => (
+                <Item key={f._id}>
+                  <div>
+                    <b>{f.category} — {f.rating}★</b>
+                    <div style={{fontSize:13, color:'#475569', marginTop:4}}>{f.comment || 'No comment provided.'}</div>
+                    <div style={{fontSize:11, color:'#64748b', marginTop:4}}>Status: {f.status}</div>
+                  </div>
+                  {f.status !== 'resolved' && <button onClick={() => updateDietCareAdminFeedback(f._id, { status: 'resolved' }).then(load)} style={good}>Mark Resolved</button>}
+                </Item>
+              ))}
+            </Panel>
+          )}
+
+          {/* COMPLAINTS TAB */}
+          {!loading && tab === 'complaints' && (
+            <Panel title={`Patient Complaints (${complaints.length})`}>
+              {complaints.length === 0 ? <Empty text="No complaints." /> : complaints.map(c => (
+                <Item key={c._id}>
+                  <div>
+                    <b>{c.subject}</b>
+                    <div style={{fontSize:13, color:'#475569', marginTop:4}}>{c.message}</div>
+                    <div style={{fontSize:11, color:'#64748b', marginTop:4}}>Status: {c.status} • {new Date(c.createdAt).toLocaleDateString()}</div>
+                  </div>
+                  {c.status !== 'resolved' && <button onClick={() => updateDietCareAdminComplaint(c._id, { status: 'resolved', adminResponse: 'Resolved by admin.' }).then(load)} style={good}>Resolve</button>}
+                </Item>
+              ))}
+            </Panel>
+          )}
+
+          {/* REVIEWERS TAB */}
+          {!loading && tab === 'reviewers' && (
+            <Panel title={`DietCare Reviewers (${reviewers.length})`}>
+              {reviewers.length === 0 ? <Empty text="No reviewers registered." /> : reviewers.map(r => (
+                <Item key={r._id}>
+                  <div>
+                    <b>{r.userId?.name || r.userId?.email || 'User'}</b>
+                    <div style={{fontSize:12, color:'#64748b'}}>{r.professionalType} • {r.qualification} • {r.verified ? 'Verified' : 'Pending'}</div>
+                  </div>
+                  <button onClick={() => updateDietCareAdminReviewer(r._id, { active: !r.active }).then(load)} style={r.active ? bad : good}>
+                    {r.active ? 'Deactivate' : 'Activate'}
+                  </button>
+                </Item>
+              ))}
+            </Panel>
+          )}
+
+          {/* NUTRITIONISTS TAB */}
+          {!loading && tab === 'nutritionists' && (
+            <Panel title={`Nutritionist Providers (${nutritionists.length})`}>
+              {nutritionists.length === 0 ? <Empty text="No provider applications." /> : nutritionists.map(n => (
+                <Item key={n._id}>
+                  <div>
+                    <b>{n.name}</b>
+                    <div style={{fontSize:12, color:'#64748b'}}>{n.professionalType} • {n.qualification} • ₹{n.consultationFee} • {n.verified ? 'Verified' : 'Pending'}</div>
+                  </div>
+                  <button onClick={() => updateDietCareAdminNutritionist(n._id, { verified: !n.verified, active: !n.verified }).then(load)} style={n.verified ? bad : good}>
+                    {n.verified ? 'Unverify' : 'Verify & Activate'}
+                  </button>
+                </Item>
+              ))}
+            </Panel>
+          )}
+
+          {/* CONSULTATIONS TAB */}
+          {!loading && tab === 'consultations' && (
+            <Panel title={`Consultation Bookings (${consultations.length})`}>
+              {consultations.length === 0 ? <Empty text="No consultation bookings." /> : consultations.map(c => (
+                <Item key={c._id}>
+                  <div>
+                    <b>Booking: {c._id}</b>
+                    <div style={{fontSize:12, color:'#64748b'}}>Status: {c.status} • Fee: ₹{c.fee} • Date: {new Date(c.appointmentDate).toLocaleDateString()}</div>
+                  </div>
+                </Item>
+              ))}
             </Panel>
           )}
         </div>
