@@ -140,7 +140,7 @@ const TagCard = ({ tag, metrics, onClick }) => {
           borderRadius: 8,
           fontWeight: 700,
           fontSize: 12,
-          cursor: disabled ? 'not-allowed' : 'pointer',
+          cursor: 'pointer',
           marginTop: 'auto',
         }}
       >
