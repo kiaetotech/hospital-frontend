@@ -27,7 +27,7 @@ const TAGS = [
   { key: 'insurance',   label: 'Insurance',       icon: FaShieldAlt,   color: '#2563eb', path: '/admin/insurance' },
   { key: 'loan',        label: 'Health EMI/Loan', icon: FaCreditCard,  color: '#059669', path: '/admin/lenders' },
   { key: 'corporate',   label: 'Corporate',       icon: FaBuilding,    color: '#1e3a5f', path: '/admin/corporate' },
-  { key: 'dietcare',    label: 'DietCare',        icon: FaAppleAlt,    color: '#65a30d', path: '/admin/dietcare', soon: true },
+  { key: 'dietcare',    label: 'DietCare',        icon: FaAppleAlt,    color: '#65a30d', path: '/admin/dietcare', soon: false },
 ];
 
 const APPROVAL_CATEGORIES = [
@@ -494,7 +494,7 @@ const CommandCenter = () => {
       metrics.corporate = { total, bookings, revenue: 0, conversion: 0, apiOk: true };
     } catch { metrics.corporate = { total: 0, bookings: 0, revenue: 0, conversion: 0, apiOk: false }; }
 
-    // ──────────── 12. DIETCARE (not built yet) ────────────
+    // ────────────── 12. DIETCARE ──────────────
     metrics.dietcare = { total: 0, bookings: 0, revenue: 0, conversion: 0, apiOk: false };
 
     // ──────────── USERS ────────────
