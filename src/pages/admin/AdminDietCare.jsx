@@ -436,23 +436,30 @@ const AdminDietCare = () => {
                             <td style={{ padding: '10px 8px', color: m.refundAmount ? '#ef4444' : '#94a3b8' }}>
                               {m.refundAmount ? `-₹${m.refundAmount}` : '—'}
                             </td>
-                            <td style={{ padding: '10px 8px' }}>
+                                                        <td style={{ padding: '10px 8px' }}>
                               <span style={{
                                 padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
-                                background: m.status === 'active' ? '#dcfce7' : m.status === 'refunded' ? '#fee2e2' : '#f1f5f9',
-                                color: m.status === 'active' ? '#16a34a' : m.status === 'refunded' ? '#dc2626' : '#64748b'
+                                background: 
+                                  m.status === 'active' ? '#dcfce7' : 
+                                  m.status === 'trial' ? '#dbeafe' : 
+                                  (m.status === 'refunded' || m.status === 'cancelled') ? '#fee2e2' : 
+                                  m.status === 'expired' ? '#fef3c7' : '#f1f5f9',
+                                color: 
+                                  m.status === 'active' ? '#16a34a' : 
+                                  m.status === 'trial' ? '#2563eb' : 
+                                  (m.status === 'refunded' || m.status === 'cancelled') ? '#dc2626' : 
+                                  m.status === 'expired' ? '#d97706' : '#64748b'
                               }}>
                                 {m.status.toUpperCase()}
                               </span>
                             </td>
                             <td style={{ padding: '10px 8px', textAlign: 'right' }}>
-                              {m.status === 'active' && (
+                              {m.status === 'active' ? (
                                 <button onClick={() => refund(m)} style={{ ...bad, padding: '4px 10px', fontSize: 11 }}>
                                   Process Refund
                                 </button>
-                              )}
-                              {m.status === 'refunded' && (
-                                <span style={{ fontSize: 11, color: '#64748b' }}>Refunded</span>
+                              ) : (
+                                <span style={{ fontSize: 11, color: '#94a3b8' }}>—</span>
                               )}
                             </td>
                           </tr>
