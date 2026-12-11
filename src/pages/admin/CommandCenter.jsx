@@ -7,6 +7,7 @@ import {
   FaBrain, FaHome, FaShieldAlt, FaCreditCard, FaBuilding, FaAppleAlt,
 } from 'react-icons/fa';
 import AdminLayout from '../../layouts/AdminLayout';
+// Cache bust: 2026-12-11-v3
 
 const API_BASE =
   process.env.REACT_APP_API_URL ||
@@ -112,15 +113,7 @@ const TagCard = ({ tag, metrics, onClick }) => {
           <Icon size={15} />
         </div>
         <div style={{ fontWeight: 800, fontSize: 14 }}>{tag.label}</div>
-        {disabled && (
-          <span style={{
-            fontSize: 9, fontWeight: 700, color: '#94a3b8',
-            background: '#f1f5f9', padding: '2px 6px', borderRadius: 4, marginLeft: 'auto',
-          }}>
-            SOON
-          </span>
-        )}
-      </div>
+       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
         <Metric label="Providers"  value={number(metrics?.total)}    real={apiOk} />
@@ -144,7 +137,7 @@ const TagCard = ({ tag, metrics, onClick }) => {
           marginTop: 'auto',
         }}
       >
-        {disabled ? 'Coming Soon' : 'Open'}
+        Open
       </button>
     </div>
   );
