@@ -618,7 +618,7 @@ const CommandCenter = () => {
               key={tag.key}
               tag={tag}
               metrics={tagMetrics[tag.key]}
-              onClick={() => !tag.soon && navigate(tag.path)}
+                                  onClick={() => navigate(tag.path)}
             />
           ))}
         </div>
