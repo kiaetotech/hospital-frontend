@@ -49,6 +49,8 @@ const AdminDietCare = () => {
   const [foodSearch, setFoodSearch] = useState('');
   const [foodFilter, setFoodFilter] = useState('all'); // all, verified, pending, rejected
   const [foodPage, setFoodPage] = useState(1);
+  const [editingFood, setEditingFood] = useState(null);
+  const [editForm, setEditForm] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
   const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
@@ -83,6 +85,24 @@ const AdminDietCare = () => {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const saveFoodEdit = async () => {
+    if (!editingFood) return;
+    try {
+      await updateDietCareAdminFood(editingFood._id, {
+        'nutrition.calories': Number(editForm.calories),
+        'nutrition.proteinG': Number(editForm.proteinG),
+        'nutrition.carbsG': Number(editForm.carbsG),
+        'nutrition.fatG': Number(editForm.fatG),
+        'nutrition.fiberG': Number(editForm.fiberG),
+      });
+      setEditingFood(null);
+      setMessage('Food nutrition updated successfully.');
+      await load();
+    } catch (e) {
+      setMessage(e.response?.data?.message || 'Failed to update food.');
+    }
+  };
 
   const reviewPlan = async (id, decision) => {
     try { await reviewDietCarePlan(id, { decision, notes: decision === 'approved' ? 'Reviewed by admin.' : 'Rejected.' }); await load(); setMessage(`Plan ${decision}.`); }
@@ -286,9 +306,24 @@ const AdminDietCare = () => {
                               </span>
                             </td>
                             <td style={{ padding: '10px 8px', textAlign: 'right' }}>
-                              <button onClick={() => verifyFood(x._id, 'verified')} style={{ ...good, padding: '4px 8px', fontSize: 11, marginRight: 4 }}>Verify</button>
-                              <button onClick={() => verifyFood(x._id, 'rejected')} style={{ ...bad, padding: '4px 8px', fontSize: 11 }}>Reject</button>
-                            </td>
+  <button 
+    onClick={() => { 
+      setEditingFood(x); 
+      setEditForm({ 
+        calories: x.nutrition?.calories || '', 
+        proteinG: x.nutrition?.proteinG || '', 
+        carbsG: x.nutrition?.carbsG || '', 
+        fatG: x.nutrition?.fatG || '', 
+        fiberG: x.nutrition?.fiberG || '' 
+      }); 
+    }} 
+    style={{ ...btn, padding: '4px 8px', fontSize: 11, marginRight: 4, background: '#f1f5f9', color: '#1e293b' }}
+  >
+    Edit
+  </button>
+  <button onClick={() => verifyFood(x._id, 'verified')} style={{ ...good, padding: '4px 8px', fontSize: 11, marginRight: 4 }}>Verify</button>
+  <button onClick={() => verifyFood(x._id, 'rejected')} style={{ ...bad, padding: '4px 8px', fontSize: 11 }}>Reject</button>
+</td>
                           </tr>
                         );
                       })}
@@ -357,6 +392,25 @@ const AdminDietCare = () => {
           )}
         </div>
       </div>
+            {/* EDIT FOOD MODAL */}
+      {editingFood && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: 24, maxWidth: 400, width: '90%' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: 18 }}>Edit Nutrition: {editingFood.name}</h3>
+            <div style={{ display: 'grid', gap: 12 }}>
+              <label>Calories (kcal)<input type="number" value={editForm.calories} onChange={e => setEditForm({...editForm, calories: e.target.value})} style={input} /></label>
+              <label>Protein (g)<input type="number" value={editForm.proteinG} onChange={e => setEditForm({...editForm, proteinG: e.target.value})} style={input} /></label>
+              <label>Carbs (g)<input type="number" value={editForm.carbsG} onChange={e => setEditForm({...editForm, carbsG: e.target.value})} style={input} /></label>
+              <label>Fat (g)<input type="number" value={editForm.fatG} onChange={e => setEditForm({...editForm, fatG: e.target.value})} style={input} /></label>
+              <label>Fiber (g)<input type="number" value={editForm.fiberG} onChange={e => setEditForm({...editForm, fiberG: e.target.value})} style={input} /></label>
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 20 }}>
+              <button onClick={saveFoodEdit} style={{ ...good, flex: 1, padding: '10px' }}>Save Changes</button>
+              <button onClick={() => setEditingFood(null)} style={{ ...btn, flex: 1, padding: '10px' }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
