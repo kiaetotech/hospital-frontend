@@ -88,7 +88,7 @@ const KPICard = ({ kpi }) => (
 // ============================================
 const TagCard = ({ tag, metrics, onClick }) => {
   const Icon = tag.icon;
-  const disabled = tag.soon;
+  const disabled = false; // Force all tags to be clickable
   const hasData = metrics && metrics.total > 0;
   const apiOk = metrics?.apiOk === true;
 
