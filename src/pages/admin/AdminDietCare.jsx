@@ -49,6 +49,8 @@ const AdminDietCare = () => {
   const [foodSearch, setFoodSearch] = useState('');
   const [foodFilter, setFoodFilter] = useState('all'); // all, verified, pending, rejected
   const [foodPage, setFoodPage] = useState(1);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [memberFilter, setMemberFilter] = useState('all'); // all, active, expired, cancelled, refunded
   const [editingFood, setEditingFood] = useState(null);
   const [editForm, setEditForm] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
   const FOODS_PER_PAGE = 20;
@@ -345,22 +347,87 @@ const AdminDietCare = () => {
             );
           })()}
 
-          {!loading && tab === 'memberships' && (
-            <Panel title={`Memberships (${memberships.length})`}>
-              {memberships.length === 0 ? <Empty text="No memberships." /> : memberships.map(m => (
-                <Item key={m._id}>
-                  <div>
-                    <b>{m.userId?.name || m.userId?.email || 'User'}</b>
-                    <div style={{fontSize:12, color:'#64748b'}}>{m.plan} • {m.status} • Expires {new Date(m.expiresAt).toLocaleDateString()}</div>
-                  </div>
-                  <div style={{display:'flex', gap:8, alignItems:'center'}}>
-                    <b>₹{m.amount}</b>
-                    {m.status === 'active' && <button onClick={()=>refund(m)} style={bad}>Refund</button>}
-                  </div>
-                </Item>
-              ))}
-            </Panel>
-          )}
+                    {!loading && tab === 'memberships' && (() => {
+            const filtered = memberships.filter(m => {
+              const userStr = `${m.userId?.name || ''} ${m.userId?.email || ''}`.toLowerCase();
+              const matchesSearch = userStr.includes(memberSearch.toLowerCase());
+              const matchesFilter = memberFilter === 'all' || m.status === memberFilter;
+              return matchesSearch && matchesFilter;
+            });
+
+            return (
+              <Panel title={`Memberships & Billing (${filtered.length} found)`}>
+                {/* Search and Filters */}
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Search by user name or email..." 
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    style={{ ...input, flex: 1, minWidth: 200 }}
+                  />
+                  <select 
+                    value={memberFilter} 
+                    onChange={(e) => setMemberFilter(e.target.value)}
+                    style={{ ...input, width: 180 }}
+                  >
+                    <option value="all">All Statuses</option>
+                    <option value="active">Active</option>
+                    <option value="expired">Expired</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="refunded">Refunded</option>
+                  </select>
+                </div>
+
+                {/* Table */}
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>User</th>
+                        <th style={{ padding: '10px 8px' }}>Plan</th>
+                        <th style={{ padding: '10px 8px' }}>Amount</th>
+                        <th style={{ padding: '10px 8px' }}>Expiry</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="6" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No memberships match your search.</td></tr>
+                      ) : filtered.map(m => (
+                        <tr key={m._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{m.userId?.name || 'Unknown User'}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{m.userId?.email || 'No email'}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px', textTransform: 'capitalize' }}>{m.plan}</td>
+                          <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{m.amount}</td>
+                          <td style={{ padding: '10px 8px' }}>{new Date(m.expiresAt).toLocaleDateString()}</td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{
+                              padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                              background: m.status === 'active' ? '#dcfce7' : m.status === 'expired' ? '#f1f5f9' : '#fee2e2',
+                              color: m.status === 'active' ? '#16a34a' : m.status === 'expired' ? '#64748b' : '#dc2626'
+                            }}>
+                              {m.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                            {m.status === 'active' && (
+                              <button onClick={() => refund(m)} style={{ ...bad, padding: '4px 10px', fontSize: 11 }}>
+                                Refund
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })()}
 
           {!loading && tab === 'report' && (
             <div style={{ background: '#fff', borderRadius: 16, padding: 24, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
