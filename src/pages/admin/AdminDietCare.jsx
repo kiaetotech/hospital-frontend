@@ -63,6 +63,7 @@ const AdminDietCare = () => {
   const [financeLoading, setFinanceLoading] = useState(false);
   const [feedbackSearch, setFeedbackSearch] = useState('');
   const [complaintSearch, setComplaintSearch] = useState('');
+  const [promoSearch, setPromoSearch] = useState('');
   const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
@@ -684,24 +685,72 @@ const AdminDietCare = () => {
           )}
           
                              {/* PROMOTIONS TAB */}
-          {!loading && tab === 'promotions' && (() => {
-            const filtered = promotions.filter(p => `${p.name} ${p.brandName || ''} ${p.adCategory || ''}`.toLowerCase().includes((window.promoSearch || '').toLowerCase()));
+                    {!loading && tab === 'promotions' && (() => {
+            const filtered = promotions.filter(p => {
+              const searchStr = `${p.name || ''} ${p.brandName || ''} ${p.advertiserName || ''} ${p.affiliate?.sponsorName || ''} ${p.adCategory || ''}`.toLowerCase();
+              return searchStr.includes(promoSearch.toLowerCase());
+            });
             return (
               <Panel title={`Sponsored Promotions (${filtered.length} found)`}>
-                <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-                  <input type="text" placeholder="Search promotions..." onChange={(e) => { window.promoSearch = e.target.value; load(); }} style={{ ...input, flex: 1 }} />
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Search promotions by product, brand, or sponsor..." 
+                    value={promoSearch}
+                    onChange={(e) => setPromoSearch(e.target.value)}
+                    style={{ ...input, flex: 1, minWidth: 200 }}
+                  />
                 </div>
                 <div style={{ overflowX: 'auto' }}>
                   <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-                    <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Product</th><th style={{ padding: '10px 8px' }}>Brand</th><th style={{ padding: '10px 8px' }}>Sponsor</th><th style={{ padding: '10px 8px' }}>Status</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th></tr></thead>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Product</th>
+                        <th style={{ padding: '10px 8px' }}>Brand</th>
+                        <th style={{ padding: '10px 8px' }}>Sponsor</th>
+                        <th style={{ padding: '10px 8px' }}>Category</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
                     <tbody>
-                      {filtered.length === 0 ? <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No promotions found.</td></tr> : filtered.map(p => (
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="6" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No promotions match your search.</td></tr>
+                      ) : filtered.map(p => (
                         <tr key={p._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '10px 8px' }}><div style={{ fontWeight: 600 }}>{p.name}</div></td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{p.name}</div>
+                            {p.productUrl && (
+                              <a href={p.productUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: '#2563eb', textDecoration: 'none' }}>
+                                View product →
+                              </a>
+                            )}
+                          </td>
                           <td style={{ padding: '10px 8px' }}>{p.brandName || '—'}</td>
-                          <td style={{ padding: '10px 8px' }}>{p.affiliate?.sponsorName || '—'}</td>
-                          <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: p.active ? '#dcfce7' : '#fee2e2', color: p.active ? '#16a34a' : '#dc2626' }}>{p.active ? 'ACTIVE' : 'INACTIVE'}</span></td>
-                          <td style={{ padding: '10px 8px', textAlign: 'right' }}><button onClick={() => updateDietCareAdminPromotion(p._id, { active: !p.active }).then(load)} style={p.active ? bad : good}>{p.active ? 'Deactivate' : 'Activate'}</button></td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600 }}>{p.affiliate?.sponsorName || p.advertiserName || '—'}</div>
+                            {p.affiliate?.campaignId && (
+                              <div style={{ fontSize: 11, color: '#64748b' }}>Campaign: {p.affiliate.campaignId}</div>
+                            )}
+                          </td>
+                          <td style={{ padding: '10px 8px', textTransform: 'capitalize' }}>{p.adCategory || 'other'}</td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{
+                              padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                              background: p.active ? '#dcfce7' : '#fee2e2',
+                              color: p.active ? '#16a34a' : '#dc2626'
+                            }}>
+                              {p.active ? 'ACTIVE' : 'INACTIVE'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                            <button 
+                              onClick={() => updateDietCareAdminPromotion(p._id, { active: !p.active }).then(load)} 
+                              style={p.active ? { ...bad, padding: '4px 10px', fontSize: 11 } : { ...good, padding: '4px 10px', fontSize: 11 }}
+                            >
+                              {p.active ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
