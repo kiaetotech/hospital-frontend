@@ -493,52 +493,75 @@ const AdminDietCare = () => {
             </div>
           )}
           
-                    {/* PROMOTIONS TAB */}
-          {!loading && tab === 'promotions' && (
-            <Panel title={`Sponsored Promotions (${promotions.length})`}>
-              {promotions.length === 0 ? <Empty text="No sponsored promotions." /> : promotions.map(p => (
-                <Item key={p._id}>
-                  <div>
-                    <b>{p.name}</b>
-                    <div style={{fontSize:12, color:'#64748b'}}>{p.brandName} • {p.adCategory} • {p.affiliate?.sponsorName}</div>
-                  </div>
-                  <button onClick={() => updateDietCareAdminPromotion(p._id, { active: !p.active }).then(load)} style={p.active ? bad : good}>
-                    {p.active ? 'Deactivate' : 'Activate'}
-                  </button>
-                </Item>
-              ))}
-            </Panel>
-          )}
+                             {/* PROMOTIONS TAB */}
+          {!loading && tab === 'promotions' && (() => {
+            const filtered = promotions.filter(p => `${p.name} ${p.brandName || ''} ${p.adCategory || ''}`.toLowerCase().includes((window.promoSearch || '').toLowerCase()));
+            return (
+              <Panel title={`Sponsored Promotions (${filtered.length} found)`}>
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+                  <input type="text" placeholder="Search promotions..." onChange={(e) => { window.promoSearch = e.target.value; load(); }} style={{ ...input, flex: 1 }} />
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Product</th><th style={{ padding: '10px 8px' }}>Brand</th><th style={{ padding: '10px 8px' }}>Sponsor</th><th style={{ padding: '10px 8px' }}>Status</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th></tr></thead>
+                    <tbody>
+                      {filtered.length === 0 ? <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No promotions found.</td></tr> : filtered.map(p => (
+                        <tr key={p._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px' }}><div style={{ fontWeight: 600 }}>{p.name}</div></td>
+                          <td style={{ padding: '10px 8px' }}>{p.brandName || '—'}</td>
+                          <td style={{ padding: '10px 8px' }}>{p.affiliate?.sponsorName || '—'}</td>
+                          <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: p.active ? '#dcfce7' : '#fee2e2', color: p.active ? '#16a34a' : '#dc2626' }}>{p.active ? 'ACTIVE' : 'INACTIVE'}</span></td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}><button onClick={() => updateDietCareAdminPromotion(p._id, { active: !p.active }).then(load)} style={p.active ? bad : good}>{p.active ? 'Deactivate' : 'Activate'}</button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })()}
 
-          {/* FEEDBACK TAB */}
+                    {/* FEEDBACK TAB */}
           {!loading && tab === 'feedback' && (
             <Panel title={`Patient Feedback (${feedback.length})`}>
-              {feedback.length === 0 ? <Empty text="No feedback." /> : feedback.map(f => (
-                <Item key={f._id}>
-                  <div>
-                    <b>{f.category} — {f.rating}★</b>
-                    <div style={{fontSize:13, color:'#475569', marginTop:4}}>{f.comment || 'No comment provided.'}</div>
-                    <div style={{fontSize:11, color:'#64748b', marginTop:4}}>Status: {f.status}</div>
-                  </div>
-                  {f.status !== 'resolved' && <button onClick={() => updateDietCareAdminFeedback(f._id, { status: 'resolved' }).then(load)} style={good}>Mark Resolved</button>}
-                </Item>
-              ))}
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                  <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Category</th><th style={{ padding: '10px 8px' }}>Rating</th><th style={{ padding: '10px 8px' }}>Comment</th><th style={{ padding: '10px 8px' }}>Status</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th></tr></thead>
+                  <tbody>
+                    {feedback.length === 0 ? <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No feedback found.</td></tr> : feedback.map(f => (
+                      <tr key={f._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 8px', textTransform: 'capitalize' }}>{f.category}</td>
+                        <td style={{ padding: '10px 8px' }}>{f.rating}★</td>
+                        <td style={{ padding: '10px 8px' }}>{f.comment || '—'}</td>
+                        <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: f.status === 'resolved' ? '#dcfce7' : '#fef3c7', color: f.status === 'resolved' ? '#16a34a' : '#d97706' }}>{f.status.toUpperCase()}</span></td>
+                        <td style={{ padding: '10px 8px', textAlign: 'right' }}>{f.status !== 'resolved' && <button onClick={() => updateDietCareAdminFeedback(f._id, { status: 'resolved' }).then(load)} style={good}>Mark Resolved</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Panel>
           )}
 
-          {/* COMPLAINTS TAB */}
+                    {/* COMPLAINTS TAB */}
           {!loading && tab === 'complaints' && (
             <Panel title={`Patient Complaints (${complaints.length})`}>
-              {complaints.length === 0 ? <Empty text="No complaints." /> : complaints.map(c => (
-                <Item key={c._id}>
-                  <div>
-                    <b>{c.subject}</b>
-                    <div style={{fontSize:13, color:'#475569', marginTop:4}}>{c.message}</div>
-                    <div style={{fontSize:11, color:'#64748b', marginTop:4}}>Status: {c.status} • {new Date(c.createdAt).toLocaleDateString()}</div>
-                  </div>
-                  {c.status !== 'resolved' && <button onClick={() => updateDietCareAdminComplaint(c._id, { status: 'resolved', adminResponse: 'Resolved by admin.' }).then(load)} style={good}>Resolve</button>}
-                </Item>
-              ))}
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                  <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Subject</th><th style={{ padding: '10px 8px' }}>Message</th><th style={{ padding: '10px 8px' }}>Date</th><th style={{ padding: '10px 8px' }}>Status</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th></tr></thead>
+                  <tbody>
+                    {complaints.length === 0 ? <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No complaints found.</td></tr> : complaints.map(c => (
+                      <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>{c.subject}</td>
+                        <td style={{ padding: '10px 8px', maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.message}</td>
+                        <td style={{ padding: '10px 8px' }}>{new Date(c.createdAt).toLocaleDateString()}</td>
+                        <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: c.status === 'resolved' ? '#dcfce7' : '#fef3c7', color: c.status === 'resolved' ? '#16a34a' : '#d97706' }}>{c.status.toUpperCase()}</span></td>
+                        <td style={{ padding: '10px 8px', textAlign: 'right' }}>{c.status !== 'resolved' && <button onClick={() => updateDietCareAdminComplaint(c._id, { status: 'resolved', adminResponse: 'Resolved by admin.' }).then(load)} style={good}>Resolve</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Panel>
           )}
 
@@ -651,17 +674,24 @@ const AdminDietCare = () => {
             );
           })()}
 
-          {/* CONSULTATIONS TAB */}
+                    {/* CONSULTATIONS TAB */}
           {!loading && tab === 'consultations' && (
             <Panel title={`Consultation Bookings (${consultations.length})`}>
-              {consultations.length === 0 ? <Empty text="No consultation bookings." /> : consultations.map(c => (
-                <Item key={c._id}>
-                  <div>
-                    <b>Booking: {c._id}</b>
-                    <div style={{fontSize:12, color:'#64748b'}}>Status: {c.status} • Fee: ₹{c.fee} • Date: {new Date(c.appointmentDate).toLocaleDateString()}</div>
-                  </div>
-                </Item>
-              ))}
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                  <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Booking ID</th><th style={{ padding: '10px 8px' }}>Date</th><th style={{ padding: '10px 8px' }}>Fee</th><th style={{ padding: '10px 8px' }}>Status</th></tr></thead>
+                  <tbody>
+                    {consultations.length === 0 ? <tr><td colSpan="4" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No consultations found.</td></tr> : consultations.map(c => (
+                      <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>{c._id}</td>
+                        <td style={{ padding: '10px 8px' }}>{new Date(c.appointmentDate).toLocaleDateString()}</td>
+                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{c.fee}</td>
+                        <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: c.status === 'completed' ? '#dcfce7' : '#fef3c7', color: c.status === 'completed' ? '#16a34a' : '#d97706' }}>{c.status.toUpperCase()}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </Panel>
           )}
         
