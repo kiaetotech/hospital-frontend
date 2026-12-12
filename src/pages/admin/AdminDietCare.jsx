@@ -9,7 +9,7 @@ import {
   getDietCareAdminPromotions, verifyDietCareFood, updateDietCareAdminPromotion, createDietCareAdminFood, updateDietCareAdminFood, deactivateDietCareAdminFood, createDietCareAdminPromotion, getDietCareAdminReviewers, createDietCareAdminReviewer, updateDietCareAdminReviewer, getDietCareAdminReport, getDietCareAdminNutritionists, createDietCareAdminNutritionist, updateDietCareAdminNutritionist, getDietCareAdminConsultationBookings
 } from '../../services/api';
 import { 
-  FaAppleAlt, FaCheckCircle, FaTimesCircle, FaSyncAlt, 
+  FaAppleAlt, FaCheckCircle, FaTimesCircle, FaSyncAlt, FaEye,
   FaFileExport, FaArrowLeft, FaMoneyBillWave, FaUsers, 
   FaClipboardList, FaLeaf, FaChartLine, FaExclamationTriangle,
   FaUserMd, FaUtensils,   FaWallet, FaFileInvoice, FaCheck, FaTimes, FaPlay, FaDownload
@@ -54,6 +54,8 @@ const AdminDietCare = () => {
   const [memberSearch, setMemberSearch] = useState('');
   const [memberFilter, setMemberFilter] = useState('all'); // all, active, expired, cancelled, refunded
   const [editingFood, setEditingFood] = useState(null);
+  const [previewPlan, setPreviewPlan] = useState(null);
+  const [previewDay, setPreviewDay] = useState(0);
   const [editForm, setEditForm] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
   const [reviewerSearch, setReviewerSearch] = useState('');
   const [nutritionistSearch, setNutritionistSearch] = useState('');
@@ -275,8 +277,9 @@ const AdminDietCare = () => {
                       <div style={{ fontSize: 12, color: '#64748b', fontStyle: 'italic' }}>Safety: {p.safety?.warnings?.[0] || 'Standard review required.'}</div>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => reviewPlan(p._id, 'approved')} style={{ padding: '8px 16px', background: '#10b981', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><FaCheckCircle /> Approve</button>
-                      <button onClick={() => reviewPlan(p._id, 'rejected')} style={{ padding: '8px 16px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><FaTimesCircle /> Reject</button>
+                              <button onClick={() => { setPreviewPlan(p); setPreviewDay(0); }} style={{ padding: '8px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><FaEye /> Preview</button>
+        <button onClick={() => reviewPlan(p._id, 'approved')} style={{ padding: '8px 16px', background: '#10b981', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><FaCheckCircle /> Approve</button>
+        <button onClick={() => reviewPlan(p._id, 'rejected')} style={{ padding: '8px 16px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: 6, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><FaTimesCircle /> Reject</button>
                     </div>
                   </div>
                 </div>
@@ -1109,10 +1112,109 @@ const AdminDietCare = () => {
             </div>
           </div>
         </div>
+            )}
+
+      {/* PREVIEW PLAN MODAL */}
+      {previewPlan && (
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: 24, maxWidth: 900, width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Plan Preview</h2>
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
+                  Plan ID: {previewPlan._id} • Risk: <strong style={{ color: '#dc2626' }}>{previewPlan.riskLevel?.toUpperCase()}</strong>
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
+                  Conditions: {(previewPlan.profileSnapshot?.conditions || []).join(', ') || 'None'}
+                </p>
+              </div>
+              <button onClick={() => setPreviewPlan(null)} style={{ background: 'none', border: 'none', fontSize: 24, cursor: 'pointer', color: '#64748b' }}>✕</button>
+            </div>
+
+            {previewPlan.safety?.warnings?.length > 0 && (
+              <div style={{ padding: 12, background: '#fef3c7', color: '#92400e', borderRadius: 8, marginBottom: 16, fontSize: 13 }}>
+                ⚠️ {previewPlan.safety.warnings[0]}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 6, marginBottom: 16, overflowX: 'auto', paddingBottom: 8 }}>
+              {(previewPlan.days || []).map((day, idx) => (
+                <button 
+                  key={idx}
+                  onClick={() => setPreviewDay(idx)}
+                  style={{ 
+                    padding: '8px 16px', borderRadius: 8, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
+                    background: previewDay === idx ? '#0f766e' : '#f1f5f9',
+                    color: previewDay === idx ? '#fff' : '#475569',
+                    fontWeight: previewDay === idx ? 700 : 500,
+                    fontSize: 13
+                  }}
+                >
+                  Day {idx + 1}
+                </button>
+              ))}
+            </div>
+
+            {previewPlan.days && previewPlan.days[previewDay] ? (
+              <div>
+                <h3 style={{ fontSize: 14, color: '#475569', marginBottom: 12 }}>
+                  {new Date(previewPlan.days[previewDay].date).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                </h3>
+
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {(previewPlan.days[previewDay].meals || []).map((meal, idx) => (
+                    <div key={idx} style={{ padding: 14, border: '1px solid #e2e8f0', borderRadius: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <strong style={{ textTransform: 'uppercase', fontSize: 12, color: '#0f766e' }}>
+                          {meal.mealType?.replace('_', ' ')}
+                        </strong>
+                        <span style={{ fontSize: 12, color: '#64748b' }}>{meal.estimatedCalories} kcal</span>
+                      </div>
+                      <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>{meal.title}</div>
+                      <div style={{ fontSize: 13, color: '#475569' }}>
+                        {(meal.items || []).map(i => `${i.name} (${i.serving})`).join(' + ')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ marginTop: 16, padding: 14, background: '#f8fafc', borderRadius: 10 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>Daily Nutrition</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 12 }}>
+                    <div><div style={{ fontSize: 11, color: '#64748b' }}>Calories</div><div style={{ fontSize: 16, fontWeight: 700 }}>{previewPlan.days[previewDay].dailyNutrition?.calories || 0}</div></div>
+                    <div><div style={{ fontSize: 11, color: '#64748b' }}>Protein</div><div style={{ fontSize: 16, fontWeight: 700 }}>{previewPlan.days[previewDay].dailyNutrition?.proteinG || 0}g</div></div>
+                    <div><div style={{ fontSize: 11, color: '#64748b' }}>Carbs</div><div style={{ fontSize: 16, fontWeight: 700 }}>{previewPlan.days[previewDay].dailyNutrition?.carbsG || 0}g</div></div>
+                    <div><div style={{ fontSize: 11, color: '#64748b' }}>Fat</div><div style={{ fontSize: 16, fontWeight: 700 }}>{previewPlan.days[previewDay].dailyNutrition?.fatG || 0}g</div></div>
+                    <div><div style={{ fontSize: 11, color: '#64748b' }}>Fiber</div><div style={{ fontSize: 16, fontWeight: 700 }}>{previewPlan.days[previewDay].dailyNutrition?.fiberG || 0}g</div></div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No meal data available.</div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 20, justifyContent: 'flex-end' }}>
+              <button 
+                onClick={() => { reviewPlan(previewPlan._id, 'rejected'); setPreviewPlan(null); }} 
+                style={{ padding: '10px 20px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}
+              >
+                Reject Plan
+              </button>
+              <button 
+                onClick={() => { reviewPlan(previewPlan._id, 'approved'); setPreviewPlan(null); }} 
+                style={{ padding: '10px 20px', background: '#10b981', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer' }}
+              >
+                Approve Plan
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       </div>
     </div>
   );
 };
+
+export default AdminDietCare;
 
 export default AdminDietCare;
