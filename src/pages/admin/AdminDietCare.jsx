@@ -64,6 +64,7 @@ const AdminDietCare = () => {
   const [feedbackSearch, setFeedbackSearch] = useState('');
   const [complaintSearch, setComplaintSearch] = useState('');
   const [promoSearch, setPromoSearch] = useState('');
+  const [consultSearch, setConsultSearch] = useState('');
   const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
@@ -1016,25 +1017,77 @@ const AdminDietCare = () => {
           })()}
 
                     {/* CONSULTATIONS TAB */}
-          {!loading && tab === 'consultations' && (
-            <Panel title={`Consultation Bookings (${consultations.length})`}>
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
-                  <thead><tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}><th style={{ padding: '10px 8px' }}>Booking ID</th><th style={{ padding: '10px 8px' }}>Date</th><th style={{ padding: '10px 8px' }}>Fee</th><th style={{ padding: '10px 8px' }}>Status</th></tr></thead>
-                  <tbody>
-                    {consultations.length === 0 ? <tr><td colSpan="4" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No consultations found.</td></tr> : consultations.map(c => (
-                      <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>{c._id}</td>
-                        <td style={{ padding: '10px 8px' }}>{new Date(c.appointmentDate).toLocaleDateString()}</td>
-                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{c.fee}</td>
-                        <td style={{ padding: '10px 8px' }}><span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: c.status === 'completed' ? '#dcfce7' : '#fef3c7', color: c.status === 'completed' ? '#16a34a' : '#d97706' }}>{c.status.toUpperCase()}</span></td>
+                    {!loading && tab === 'consultations' && (() => {
+            const filtered = consultations.filter(c => {
+              const searchStr = `${c._id || ''} ${c.status || ''} ${c.patientName || ''} ${c.patientEmail || ''}`.toLowerCase();
+              return searchStr.includes(consultSearch.toLowerCase());
+            });
+            return (
+              <Panel title={`Consultation Bookings (${filtered.length} found)`}>
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input 
+                    type="text" 
+                    placeholder="Search by patient name, email, or booking ID..." 
+                    value={consultSearch}
+                    onChange={(e) => setConsultSearch(e.target.value)}
+                    style={{ ...input, flex: 1, minWidth: 200 }}
+                  />
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Patient</th>
+                        <th style={{ padding: '10px 8px' }}>Nutritionist</th>
+                        <th style={{ padding: '10px 8px' }}>Date</th>
+                        <th style={{ padding: '10px 8px' }}>Fee</th>
+                        <th style={{ padding: '10px 8px' }}>Payment</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Panel>
-          )}
+                    </thead>
+                    <tbody>
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="6" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No consultations match your search.</td></tr>
+                      ) : filtered.map(c => (
+                        <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{c.patientName || 'Unknown'}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{c.patientEmail || c.patientPhone || '—'}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            {c.nutritionistId?.name || 'Unknown'}
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div>{new Date(c.appointmentDate).toLocaleDateString('en-IN')}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{c.slotTime}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{c.fee || 0}</td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{
+                              padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                              background: c.paymentStatus === 'paid' ? '#dcfce7' : c.paymentStatus === 'pending' ? '#fef3c7' : '#fee2e2',
+                              color: c.paymentStatus === 'paid' ? '#16a34a' : c.paymentStatus === 'pending' ? '#d97706' : '#dc2626'
+                            }}>
+                              {(c.paymentStatus || 'pending').toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{
+                              padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                              background: c.status === 'completed' ? '#dcfce7' : c.status === 'confirmed' ? '#dbeafe' : c.status === 'cancelled' ? '#fee2e2' : '#fef3c7',
+                              color: c.status === 'completed' ? '#16a34a' : c.status === 'confirmed' ? '#2563eb' : c.status === 'cancelled' ? '#dc2626' : '#d97706'
+                            }}>
+                              {(c.status || 'pending_payment').replace('_', ' ').toUpperCase()}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })()}
         
                          </div> {/* <-- THIS CLOSES THE TAB CONTENT DIV */}
 
