@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ProviderDashboardLayout from '../../components/ProviderDashboardLayout';
 import ProviderStatsCards from '../../components/ProviderStatsCards';
 import CorporatePlansTab from '../../components/CorporatePlansTab';
-import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote, uploadCaregiverFile, getCaregiverEarnings, getCaregiverSettlements, requestCaregiverSettlement } from '../../services/api';
+import { getCaregiverDashboard, toggleCaregiverAvailability, getCaregiverAdminNotes, getCaregiverUnreadCount, markCaregiverNotesRead, replyToAdminNote, uploadCaregiverFile, getCaregiverEarnings, getCaregiverSettlements, requestCaregiverSettlement, checkinCaregiver, checkoutCaregiver } from '../../services/api';
 
 const CaregiverDashboard = () => {
   const navigate = useNavigate();
@@ -176,6 +176,23 @@ useEffect(() => {
       }
     } catch (error) {
       console.error('Toggle availability error:', error);
+    }
+  };
+
+  const handleCheckIn = async (bookingId) => {
+    try {
+      const pos = await new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve({ lat: 0, lng: 0 });
+        navigator.geolocation.getCurrentPosition(
+          (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+          () => resolve({ lat: 0, lng: 0 })
+        );
+      });
+      await checkinCaregiver(bookingId, { lat: pos.lat, lng: pos.lng });
+      alert('Checked in successfully!');
+      loadDashboardData();
+    } catch (e) {
+      alert('Check-in failed: ' + (e.response?.data?.message || e.message));
     }
   };
 
@@ -368,71 +385,128 @@ useEffect(() => {
           </div>
         );
 
-      case 'bookings':
+            case 'bookings':
         return (
           <div>
-            <div style={{
-              backgroundColor: 'white',
-              borderRadius: '0.75rem',
-              padding: '1.5rem',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.08)'
-            }}>
-              <h3 style={{ fontWeight: 'bold', fontSize: '1.1rem', marginBottom: '1rem' }}>📅 All Bookings</h3>
-              {recentBookings.length > 0 ? (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
-                    <thead>
-                      <tr style={{ borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
-                        <th style={{ padding: '0.75rem', color: '#64748b' }}>Booking ID</th>
-                        <th style={{ padding: '0.75rem', color: '#64748b' }}>Service</th>
-                        <th style={{ padding: '0.75rem', color: '#64748b' }}>Date</th>
-                        <th style={{ padding: '0.75rem', color: '#64748b' }}>Amount</th>
-                        <th style={{ padding: '0.75rem', color: '#64748b' }}>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentBookings.map((booking, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                          <td style={{ padding: '0.75rem', fontWeight: '500' }}>
-                            {booking.bookingId || booking._id?.slice(-8)}
-                          </td>
-                          <td style={{ padding: '0.75rem' }}>{booking.serviceType || 'N/A'}</td>
-                          <td style={{ padding: '0.75rem' }}>
-                            {new Date(booking.startDate || booking.createdAt).toLocaleDateString('en-IN')}
-                          </td>
-                          <td style={{ padding: '0.75rem', fontWeight: '500' }}>
-                            ₹{booking.totalAmount || 0}
-                          </td>
-                          <td style={{ padding: '0.75rem' }}>
-                            <span style={{
-                              padding: '0.15rem 0.5rem',
-                              borderRadius: '9999px',
-                              fontSize: '0.75rem',
-                              fontWeight: '600',
-                              backgroundColor: 
-                                booking.status === 'completed' ? '#d1fae5' :
-                                booking.status === 'in-progress' ? '#dbeafe' :
-                                booking.status === 'pending' ? '#fef3c7' : '#f1f5f9',
-                              color:
-                                booking.status === 'completed' ? '#065f46' :
-                                booking.status === 'in-progress' ? '#1e40af' :
-                                booking.status === 'pending' ? '#92400e' : '#64748b'
-                            }}>
-                              {booking.status?.replace('-', ' ').toUpperCase()}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>📋</div>
-                  <p>No bookings found</p>
-                </div>
-              )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+              <h3 style={{ fontWeight: 'bold', fontSize: '1.1rem', margin: 0 }}>📅 My Bookings</h3>
+              <button onClick={loadDashboardData} style={{ padding: '0.4rem 1rem', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.85rem' }}>🔄 Refresh</button>
             </div>
+
+            {recentBookings.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8', backgroundColor: 'white', borderRadius: '0.75rem' }}>
+                <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>📋</div>
+                <p>No bookings yet</p>
+              </div>
+            ) : (
+              recentBookings.map((booking) => {
+                const milestone = booking.milestones?.[0];
+                const hasMilestone = !!milestone;
+                const isLegacy = !hasMilestone;
+
+                return (
+                  <div key={booking._id} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+                    {/* Header */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
+                      <div>
+                        <h4 style={{ fontWeight: 'bold', margin: 0, fontSize: '1rem' }}>
+                          Booking #{booking._id?.slice(-8)}
+                        </h4>
+                        <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
+                          {booking.serviceType} • {new Date(booking.date || booking.createdAt).toLocaleDateString('en-IN')} • {booking.startTime}–{booking.endTime}
+                        </p>
+                        <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>
+                          Patient: {booking.patientName || 'N/A'} • 📞 {booking.patientPhone || 'N/A'}
+                        </p>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <p style={{ fontWeight: 'bold', fontSize: '1.2rem', margin: 0, color: '#059669' }}>₹{booking.totalAmount || 0}</p>
+                        <p style={{ color: '#64748b', fontSize: '0.75rem', margin: '0.25rem 0 0' }}>Earnings: ₹{booking.caregiverEarnings || 0}</p>
+                      </div>
+                    </div>
+
+                    {isLegacy ? (
+                      <div style={{ padding: '1rem', backgroundColor: '#fef3c7', borderRadius: '0.5rem', border: '1px solid #fcd34d' }}>
+                        <p style={{ margin: 0, fontSize: '0.85rem', color: '#92400e' }}>
+                          ⚠️ Legacy booking — no milestone tracking. Status: <strong>{booking.status?.toUpperCase()}</strong>
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Milestone Timeline */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
+                          <MilestoneStep label="Pending" active={milestone.status === 'pending'} done={['checked_in','completed'].includes(milestone.status) || milestone.paymentStatus !== 'captured'} />
+                          <span style={{ color: '#cbd5e1' }}>→</span>
+                          <MilestoneStep label="Checked In" active={milestone.status === 'checked_in'} done={milestone.status === 'completed' || milestone.familyConfirmed} />
+                          <span style={{ color: '#cbd5e1' }}>→</span>
+                          <MilestoneStep label="Completed" active={milestone.status === 'completed' && !milestone.familyConfirmed} done={milestone.familyConfirmed} />
+                          <span style={{ color: '#cbd5e1' }}>→</span>
+                          <MilestoneStep label="Confirmed" active={milestone.familyConfirmed && milestone.paymentStatus !== 'released'} done={milestone.paymentStatus === 'released'} />
+                          <span style={{ color: '#cbd5e1' }}>→</span>
+                          <MilestoneStep label="Released" active={milestone.paymentStatus === 'released'} done={booking.totalReleased > 0} />
+                        </div>
+
+                        {/* Milestone Details */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+                          <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem' }}>
+                            <p style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Milestone Amount</p>
+                            <p style={{ fontWeight: '600', margin: '0.25rem 0 0' }}>₹{milestone.amount || 0}</p>
+                          </div>
+                          <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem' }}>
+                            <p style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Payment Status</p>
+                            <p style={{ fontWeight: '600', margin: '0.25rem 0 0', color: milestone.paymentStatus === 'released' ? '#059669' : milestone.paymentStatus === 'releasable' ? '#f59e0b' : '#64748b' }}>
+                              {milestone.paymentStatus?.toUpperCase() || 'N/A'}
+                            </p>
+                          </div>
+                          <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem' }}>
+                            <p style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Family Confirmed</p>
+                            <p style={{ fontWeight: '600', margin: '0.25rem 0 0', color: milestone.familyConfirmed ? '#059669' : '#94a3b8' }}>
+                              {milestone.familyConfirmed ? '✅ Yes' : '⏳ Pending'}
+                            </p>
+                          </div>
+                          {milestone.familyRating && (
+                            <div style={{ padding: '0.75rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem' }}>
+                              <p style={{ color: '#94a3b8', fontSize: '0.7rem', fontWeight: '600', margin: 0, textTransform: 'uppercase' }}>Patient Rating</p>
+                              <p style={{ fontWeight: '600', margin: '0.25rem 0 0', color: '#f59e0b' }}>⭐ {milestone.familyRating}/5</p>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Check-in / Check-out Actions */}
+                        {milestone.status === 'pending' && (
+                          <button
+                            onClick={() => handleCheckIn(booking._id)}
+                            style={{ padding: '0.75rem 2rem', backgroundColor: '#3b82f6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.95rem' }}
+                          >
+                            📍 Check In
+                          </button>
+                        )}
+
+                        {milestone.status === 'checked_in' && (
+                          <CheckoutForm bookingId={booking._id} onSuccess={loadDashboardData} />
+                        )}
+
+                        {milestone.status === 'completed' && !milestone.familyConfirmed && (
+                          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#eff6ff', borderRadius: '0.5rem', border: '1px solid #bfdbfe' }}>
+                            <p style={{ margin: 0, fontSize: '0.85rem', color: '#1e40af' }}>
+                              ✅ You've checked out. Waiting for patient confirmation (auto-confirms after 24 hours).
+                            </p>
+                          </div>
+                        )}
+
+                        {milestone.dispute?.status === 'open' && (
+                          <div style={{ padding: '0.75rem 1rem', backgroundColor: '#fef2f2', borderRadius: '0.5rem', border: '1px solid #fecaca' }}>
+                            <p style={{ margin: 0, fontSize: '0.85rem', color: '#991b1b' }}>
+                              ⚠️ Patient disputed this milestone: "{milestone.dispute.reason}". Admin is reviewing.
+                            </p>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         );
 
@@ -727,6 +801,97 @@ const ProfileField = ({ label, value }) => (
     </p>
   </div>
 );
+
+const MilestoneStep = ({ label, active, done }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+    <div style={{
+      width: '24px', height: '24px', borderRadius: '50%',
+      backgroundColor: done ? '#059669' : active ? '#3b82f6' : '#e2e8f0',
+      color: 'white',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      fontSize: '0.7rem', fontWeight: 'bold',
+    }}>
+      {done ? '✓' : active ? '•' : ''}
+    </div>
+    <span style={{ fontSize: '0.8rem', color: done || active ? '#1e293b' : '#94a3b8', fontWeight: done || active ? '600' : '400' }}>
+      {label}
+    </span>
+  </div>
+);
+
+const CheckoutForm = ({ bookingId, onSuccess }) => {
+  const [tasks, setTasks] = useState([]);
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const availableTasks = ['bathing', 'meals', 'medication', 'mobility', 'companionship', 'housekeeping'];
+
+  const toggleTask = (t) => {
+    setTasks((prev) => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
+  };
+
+  const submit = async () => {
+    if (!window.confirm('Check out and mark this service as completed?')) return;
+    setSubmitting(true);
+    try {
+      const pos = await new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve({ lat: 0, lng: 0 });
+        navigator.geolocation.getCurrentPosition(
+          (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+          () => resolve({ lat: 0, lng: 0 })
+        );
+      });
+      await checkoutCaregiver(bookingId, { lat: pos.lat, lng: pos.lng, tasksCompleted: tasks, notes });
+      alert('Checked out! Patient will be notified to confirm.');
+      onSuccess();
+    } catch (e) {
+      alert('Check-out failed: ' + (e.response?.data?.message || e.message));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div style={{ padding: '1rem', backgroundColor: '#f8fafc', borderRadius: '0.5rem', border: '1px solid #e2e8f0' }}>
+      <h4 style={{ fontWeight: 'bold', margin: '0 0 0.75rem', fontSize: '0.95rem' }}>✅ Complete Check-Out</h4>
+      <p style={{ color: '#64748b', fontSize: '0.8rem', margin: '0 0 0.75rem' }}>Select tasks completed today:</p>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+        {availableTasks.map((t) => (
+          <button
+            key={t}
+            onClick={() => toggleTask(t)}
+            style={{
+              padding: '0.4rem 0.8rem',
+              backgroundColor: tasks.includes(t) ? '#059669' : 'white',
+              color: tasks.includes(t) ? 'white' : '#475569',
+              border: `1px solid ${tasks.includes(t) ? '#059669' : '#e2e8f0'}`,
+              borderRadius: '9999px',
+              fontSize: '0.8rem',
+              cursor: 'pointer',
+              fontWeight: '500',
+            }}
+          >
+            {tasks.includes(t) ? '✓ ' : ''}{t}
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        rows={2}
+        placeholder="Notes about today's care (optional)..."
+        style={{ width: '100%', padding: '0.5rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.9rem', marginBottom: '0.75rem' }}
+      />
+      <button
+        onClick={submit}
+        disabled={submitting}
+        style={{ padding: '0.6rem 1.5rem', backgroundColor: submitting ? '#94a3b8' : '#059669', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: submitting ? 'not-allowed' : 'pointer' }}
+      >
+        {submitting ? '⏳ Checking out...' : '✅ Check Out & Complete'}
+      </button>
+    </div>
+  );
+};
 
 const ReplyBox = ({ noteId, onSuccess }) => {
   const [message, setMessage] = useState('');
