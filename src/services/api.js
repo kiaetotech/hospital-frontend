@@ -659,6 +659,24 @@ export const updateDietCareAdminComplaint = (id, data) =>
 export const getDietCareAdminMemberships = () =>
   api.get('/dietcare/admin/memberships', dietCareAdminConfig());
 
+export const getDietCareCommissions = (params = {}) =>
+  api.get('/dietcare/settlements/admin/all', { params: { ...params, providerType: 'nutritionist' }, ...dietCareAdminConfig() });
+
+export const getDietCareSettlements = (params = {}) =>
+  api.get('/dietcare/settlements/admin/all', { params, ...dietCareAdminConfig() });
+
+export const getDietCarePendingSettlements = () =>
+  api.get('/dietcare/settlements/admin/pending', dietCareAdminConfig());
+
+export const runDietCarePayouts = () =>
+  api.post('/dietcare/settlements/admin/run-payouts', {}, dietCareAdminConfig());
+
+export const approveDietCarePayout = (payoutId, data) =>
+  api.put(`/dietcare/settlements/admin/approve/${payoutId}`, data, dietCareAdminConfig());
+
+export const rejectDietCarePayout = (payoutId, data) =>
+  api.put(`/dietcare/settlements/admin/reject/${payoutId}`, data, dietCareAdminConfig());
+
 export const refundDietCareAdminMembership = (id, data = {}) =>
   api.post(`/dietcare/admin/memberships/${id}/refund`, data, dietCareAdminConfig());
 

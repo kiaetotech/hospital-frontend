@@ -4,13 +4,15 @@ import {
   getDietCareAdminFoods, getDietCareAdminFeedback, updateDietCareAdminFeedback,
   getDietCareAdminComplaints, updateDietCareAdminComplaint,
   getDietCareAdminMemberships, refundDietCareAdminMembership,
+  getDietCareCommissions, getDietCareSettlements, getDietCarePendingSettlements,
+  runDietCarePayouts, approveDietCarePayout, rejectDietCarePayout,
   getDietCareAdminPromotions, verifyDietCareFood, updateDietCareAdminPromotion, createDietCareAdminFood, updateDietCareAdminFood, deactivateDietCareAdminFood, createDietCareAdminPromotion, getDietCareAdminReviewers, createDietCareAdminReviewer, updateDietCareAdminReviewer, getDietCareAdminReport, getDietCareAdminNutritionists, createDietCareAdminNutritionist, updateDietCareAdminNutritionist, getDietCareAdminConsultationBookings
 } from '../../services/api';
 import { 
   FaAppleAlt, FaCheckCircle, FaTimesCircle, FaSyncAlt, 
   FaFileExport, FaArrowLeft, FaMoneyBillWave, FaUsers, 
   FaClipboardList, FaLeaf, FaChartLine, FaExclamationTriangle,
-  FaUserMd, FaUtensils
+  FaUserMd, FaUtensils,   FaWallet, FaFileInvoice, FaCheck, FaTimes, FaPlay, FaDownload
 } from 'react-icons/fa';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 
@@ -55,6 +57,10 @@ const AdminDietCare = () => {
   const [editForm, setEditForm] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
   const [reviewerSearch, setReviewerSearch] = useState('');
   const [nutritionistSearch, setNutritionistSearch] = useState('');
+  const [commissions, setCommissions] = useState([]);
+  const [settlements, setSettlements] = useState([]);
+  const [pendingSettlements, setPendingSettlements] = useState([]);
+  const [financeLoading, setFinanceLoading] = useState(false);
   const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
@@ -88,7 +94,31 @@ const AdminDietCare = () => {
     } finally { setLoading(false); }
   }, []);
 
+  const loadFinanceData = useCallback(async () => {
+    setFinanceLoading(true);
+    try {
+      const [commR, setR, pendR] = await Promise.all([
+        getDietCareCommissions().catch(() => ({ data: { data: [] } })),
+        getDietCareSettlements().catch(() => ({ data: { data: [] } })),
+        getDietCarePendingSettlements().catch(() => ({ data: { data: [] } })),
+      ]);
+      setCommissions(commR.data?.data || []);
+      setSettlements(setR.data?.data || []);
+      setPendingSettlements(pendR.data?.data || []);
+    } catch (e) {
+      setMessage('Could not load finance data: ' + e.message);
+    } finally {
+      setFinanceLoading(false);
+    }
+  }, []);
+
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (['commissions', 'settlements', 'tds'].includes(tab)) {
+      loadFinanceData();
+    }
+  }, [tab, loadFinanceData]);
 
   const saveFoodEdit = async () => {
     if (!editingFood) return;
@@ -192,6 +222,9 @@ const AdminDietCare = () => {
       <div style={{ background: '#fff', borderBottom: '1px solid #e2e8f0', padding: '0.5rem 2rem', display: 'flex', gap: 4, overflowX: 'auto' }}>
         {[
           { id: 'review', label: 'Professional Review', icon: FaCheckCircle },
+          { id: 'commissions', label: 'Commissions', icon: FaMoneyBillWave },
+          { id: 'settlements', label: 'Settlements', icon: FaWallet },
+          { id: 'tds', label: 'TDS Report', icon: FaFileInvoice },
           { id: 'foods', label: 'Food Verification', icon: FaLeaf },
           { id: 'memberships', label: 'Memberships & Refunds', icon: FaMoneyBillWave },
           { id: 'promotions', label: 'Sponsored Promotions', icon: FaChartLine },
@@ -461,6 +494,161 @@ const AdminDietCare = () => {
                                 <span style={{ fontSize: 11, color: '#94a3b8' }}>—</span>
                               )}
                             </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Panel>
+              </div>
+            );
+          })()}
+
+          {/* COMMISSIONS TAB */}
+          {!loading && tab === 'commissions' && (
+            <Panel title={`Platform Commissions (${commissions.length} records)`}>
+              <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+                <button onClick={loadFinanceData} disabled={financeLoading} style={{ ...btn, padding: '8px 16px' }}>
+                  {financeLoading ? 'Loading...' : 'Refresh'}
+                </button>
+              </div>
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                      <th style={{ padding: '10px 8px' }}>Payout ID</th>
+                      <th style={{ padding: '10px 8px' }}>Nutritionist</th>
+                      <th style={{ padding: '10px 8px' }}>Consultations</th>
+                      <th style={{ padding: '10px 8px' }}>Gross Amount</th>
+                      <th style={{ padding: '10px 8px' }}>Commission</th>
+                      <th style={{ padding: '10px 8px' }}>TDS</th>
+                      <th style={{ padding: '10px 8px' }}>Net</th>
+                      <th style={{ padding: '10px 8px' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {commissions.length === 0 ? (
+                      <tr><td colSpan="8" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No commissions yet. Run the payout engine from Settlements tab.</td></tr>
+                    ) : commissions.map(c => (
+                      <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 8px', fontSize: 11, color: '#64748b' }}>{c.payoutId}</td>
+                        <td style={{ padding: '10px 8px', fontWeight: 600 }}>{c.providerName || 'Unknown'}</td>
+                        <td style={{ padding: '10px 8px' }}>{c.bookingCount || 0}</td>
+                        <td style={{ padding: '10px 8px' }}>₹{c.amount || 0}</td>
+                        <td style={{ padding: '10px 8px', color: '#7c3aed' }}>₹{c.commissionDeducted || 0}</td>
+                        <td style={{ padding: '10px 8px', color: '#d97706' }}>₹{c.tdsDeducted || 0}</td>
+                        <td style={{ padding: '10px 8px', color: '#16a34a', fontWeight: 600 }}>₹{c.netAmount || 0}</td>
+                        <td style={{ padding: '10px 8px' }}>
+                          <span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: c.status === 'paid' ? '#dcfce7' : c.status === 'approved' ? '#dbeafe' : '#fef3c7', color: c.status === 'paid' ? '#16a34a' : c.status === 'approved' ? '#2563eb' : '#d97706' }}>
+                            {c.status.toUpperCase()}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          )}
+
+          {/* SETTLEMENTS TAB */}
+          {!loading && tab === 'settlements' && (
+            <div>
+              <div style={{ ...cardStyle, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontSize: 13, color: '#64748b' }}>Pending Settlements</div>
+                  <div style={{ fontSize: 24, fontWeight: 800, color: '#f59e0b' }}>{pendingSettlements.length}</div>
+                </div>
+                <button onClick={async () => { await runDietCarePayouts(); await loadFinanceData(); }} disabled={financeLoading} style={{ ...good, padding: '10px 20px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <FaPlay size={12} /> {financeLoading ? 'Running...' : 'Run Payout Engine'}
+                </button>
+              </div>
+              <Panel title={`All Settlements (${settlements.length})`}>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Payout ID</th>
+                        <th style={{ padding: '10px 8px' }}>Nutritionist</th>
+                        <th style={{ padding: '10px 8px' }}>City</th>
+                        <th style={{ padding: '10px 8px' }}>Amount</th>
+                        <th style={{ padding: '10px 8px' }}>TDS</th>
+                        <th style={{ padding: '10px 8px' }}>Net</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {settlements.length === 0 ? (
+                        <tr><td colSpan="8" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No settlements yet.</td></tr>
+                      ) : settlements.map(s => (
+                        <tr key={s._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px', fontSize: 11, color: '#64748b' }}>{s.payoutId}</td>
+                          <td style={{ padding: '10px 8px', fontWeight: 600 }}>{s.providerName || 'Unknown'}</td>
+                          <td style={{ padding: '10px 8px' }}>{s.providerCity || 'Unknown'}</td>
+                          <td style={{ padding: '10px 8px' }}>₹{s.amount || 0}</td>
+                          <td style={{ padding: '10px 8px', color: '#d97706' }}>₹{s.tdsDeducted || 0}</td>
+                          <td style={{ padding: '10px 8px', color: '#16a34a', fontWeight: 600 }}>₹{s.netAmount || 0}</td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: s.status === 'paid' ? '#dcfce7' : s.status === 'approved' ? '#dbeafe' : '#fef3c7', color: s.status === 'paid' ? '#16a34a' : s.status === 'approved' ? '#2563eb' : '#d97706' }}>
+                              {s.status.toUpperCase()}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                            {s.status === 'pending' || s.status === 'requested' ? (
+                              <>
+                                <button onClick={async () => { await approveDietCarePayout(s.payoutId, { note: 'Approved by admin' }); await loadFinanceData(); }} style={{ ...good, padding: '4px 8px', fontSize: 11, marginRight: 4 }}>Approve</button>
+                                <button onClick={async () => { const reason = prompt('Rejection reason:'); if (reason) { await rejectDietCarePayout(s.payoutId, { reason }); await loadFinanceData(); } }} style={{ ...bad, padding: '4px 8px', fontSize: 11 }}>Reject</button>
+                              </>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            </div>
+          )}
+
+          {/* TDS REPORT TAB */}
+          {!loading && tab === 'tds' && (() => {
+            const tdsTotal = settlements.reduce((s, x) => s + (x.tdsDeducted || 0), 0);
+            const netTotal = settlements.reduce((s, x) => s + (x.netAmount || 0), 0);
+            const grossTotal = settlements.reduce((s, x) => s + (x.amount || 0), 0);
+            return (
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #3b82f6' }}><div style={{ fontSize: 13, color: '#64748b' }}>Gross Payouts</div><div style={{ fontSize: 24, fontWeight: 800, color: '#3b82f6' }}>₹{grossTotal.toLocaleString()}</div></div>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #d97706' }}><div style={{ fontSize: 13, color: '#64748b' }}>Total TDS Deducted</div><div style={{ fontSize: 24, fontWeight: 800, color: '#d97706' }}>₹{tdsTotal.toLocaleString()}</div></div>
+                  <div style={{ ...cardStyle, borderLeft: '4px solid #16a34a' }}><div style={{ fontSize: 13, color: '#64748b' }}>Net Payable</div><div style={{ fontSize: 24, fontWeight: 800, color: '#16a34a' }}>₹{netTotal.toLocaleString()}</div></div>
+                </div>
+                <Panel title={`TDS Report — ${new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' })}`}>
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                      <thead>
+                        <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                          <th style={{ padding: '10px 8px' }}>Payout ID</th>
+                          <th style={{ padding: '10px 8px' }}>Nutritionist</th>
+                          <th style={{ padding: '10px 8px' }}>TDS Section</th>
+                          <th style={{ padding: '10px 8px' }}>Gross</th>
+                          <th style={{ padding: '10px 8px' }}>TDS</th>
+                          <th style={{ padding: '10px 8px' }}>Net Paid</th>
+                          <th style={{ padding: '10px 8px' }}>Paid At</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {settlements.filter(s => s.status === 'paid').length === 0 ? (
+                          <tr><td colSpan="7" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No paid settlements yet. Approve payouts from Settlements tab.</td></tr>
+                        ) : settlements.filter(s => s.status === 'paid').map(s => (
+                          <tr key={s._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                            <td style={{ padding: '10px 8px', fontSize: 11, color: '#64748b' }}>{s.payoutId}</td>
+                            <td style={{ padding: '10px 8px', fontWeight: 600 }}>{s.providerName}</td>
+                            <td style={{ padding: '10px 8px' }}>{s.tdsSection || '194J'}</td>
+                            <td style={{ padding: '10px 8px' }}>₹{s.amount}</td>
+                            <td style={{ padding: '10px 8px', color: '#d97706' }}>₹{s.tdsDeducted}</td>
+                            <td style={{ padding: '10px 8px', color: '#16a34a', fontWeight: 600 }}>₹{s.netAmount}</td>
+                            <td style={{ padding: '10px 8px' }}>{s.paidAt ? new Date(s.paidAt).toLocaleDateString('en-IN') : '—'}</td>
                           </tr>
                         ))}
                       </tbody>
