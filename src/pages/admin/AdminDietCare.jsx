@@ -53,6 +53,8 @@ const AdminDietCare = () => {
   const [memberFilter, setMemberFilter] = useState('all'); // all, active, expired, cancelled, refunded
   const [editingFood, setEditingFood] = useState(null);
   const [editForm, setEditForm] = useState({ calories: '', proteinG: '', carbsG: '', fatG: '', fiberG: '' });
+  const [reviewerSearch, setReviewerSearch] = useState('');
+  const [nutritionistSearch, setNutritionistSearch] = useState('');
   const FOODS_PER_PAGE = 20;
 
   const load = useCallback(async () => {
@@ -540,39 +542,114 @@ const AdminDietCare = () => {
             </Panel>
           )}
 
-          {/* REVIEWERS TAB */}
-          {!loading && tab === 'reviewers' && (
-            <Panel title={`DietCare Reviewers (${reviewers.length})`}>
-              {reviewers.length === 0 ? <Empty text="No reviewers registered." /> : reviewers.map(r => (
-                <Item key={r._id}>
-                  <div>
-                    <b>{r.userId?.name || r.userId?.email || 'User'}</b>
-                    <div style={{fontSize:12, color:'#64748b'}}>{r.professionalType} • {r.qualification} • {r.verified ? 'Verified' : 'Pending'}</div>
-                  </div>
-                  <button onClick={() => updateDietCareAdminReviewer(r._id, { active: !r.active }).then(load)} style={r.active ? bad : good}>
-                    {r.active ? 'Deactivate' : 'Activate'}
-                  </button>
-                </Item>
-              ))}
-            </Panel>
-          )}
+                    {/* REVIEWERS TAB */}
+          {!loading && tab === 'reviewers' && (() => {
+            const filtered = reviewers.filter(r => {
+              const searchStr = `${r.userId?.name || ''} ${r.userId?.email || ''} ${r.qualification || ''}`.toLowerCase();
+              return searchStr.includes(reviewerSearch.toLowerCase());
+            });
 
-          {/* NUTRITIONISTS TAB */}
-          {!loading && tab === 'nutritionists' && (
-            <Panel title={`Nutritionist Providers (${nutritionists.length})`}>
-              {nutritionists.length === 0 ? <Empty text="No provider applications." /> : nutritionists.map(n => (
-                <Item key={n._id}>
-                  <div>
-                    <b>{n.name}</b>
-                    <div style={{fontSize:12, color:'#64748b'}}>{n.professionalType} • {n.qualification} • ₹{n.consultationFee} • {n.verified ? 'Verified' : 'Pending'}</div>
-                  </div>
-                  <button onClick={() => updateDietCareAdminNutritionist(n._id, { verified: !n.verified, active: !n.verified }).then(load)} style={n.verified ? bad : good}>
-                    {n.verified ? 'Unverify' : 'Verify & Activate'}
-                  </button>
-                </Item>
-              ))}
-            </Panel>
-          )}
+            return (
+              <Panel title={`DietCare Reviewers (${filtered.length} found)`}>
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input type="text" placeholder="Search reviewers by name, email or qualification..." value={reviewerSearch} onChange={(e) => setReviewerSearch(e.target.value)} style={{ ...input, flex: 1, minWidth: 200 }} />
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Reviewer</th>
+                        <th style={{ padding: '10px 8px' }}>Qualification</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="4" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No reviewers found.</td></tr>
+                      ) : filtered.map(r => (
+                        <tr key={r._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{r.userId?.name || 'Unknown'}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{r.userId?.email || 'No email'}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div>{r.professionalType}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{r.qualification}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: r.verified ? '#dcfce7' : '#fef3c7', color: r.verified ? '#16a34a' : '#d97706' }}>
+                              {r.verified ? 'VERIFIED' : 'PENDING'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                            <button onClick={() => updateDietCareAdminReviewer(r._id, { active: !r.active }).then(load)} style={r.active ? bad : good}>
+                              {r.active ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })()}
+
+                    {/* NUTRITIONISTS TAB */}
+          {!loading && tab === 'nutritionists' && (() => {
+            const filtered = nutritionists.filter(n => {
+              const searchStr = `${n.name || ''} ${n.qualification || ''} ${n.professionalType || ''}`.toLowerCase();
+              return searchStr.includes(nutritionistSearch.toLowerCase());
+            });
+
+            return (
+              <Panel title={`Nutritionist Providers (${filtered.length} found)`}>
+                <div style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap' }}>
+                  <input type="text" placeholder="Search nutritionists by name or qualification..." value={nutritionistSearch} onChange={(e) => setNutritionistSearch(e.target.value)} style={{ ...input, flex: 1, minWidth: 200 }} />
+                </div>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 13 }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b' }}>
+                        <th style={{ padding: '10px 8px' }}>Provider</th>
+                        <th style={{ padding: '10px 8px' }}>Details</th>
+                        <th style={{ padding: '10px 8px' }}>Fee</th>
+                        <th style={{ padding: '10px 8px' }}>Status</th>
+                        <th style={{ padding: '10px 8px', textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="5" style={{ padding: 20, textAlign: 'center', color: '#64748b' }}>No nutritionists found.</td></tr>
+                      ) : filtered.map(n => (
+                        <tr key={n._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div style={{ fontWeight: 600, color: '#1e293b' }}>{n.name}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <div>{n.professionalType}</div>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>{n.qualification}</div>
+                          </td>
+                          <td style={{ padding: '10px 8px', fontWeight: 600 }}>₹{n.consultationFee}</td>
+                          <td style={{ padding: '10px 8px' }}>
+                            <span style={{ padding: '3px 8px', borderRadius: 12, fontSize: 11, fontWeight: 700, background: n.verified ? '#dcfce7' : '#fef3c7', color: n.verified ? '#16a34a' : '#d97706' }}>
+                              {n.verified ? 'VERIFIED' : 'PENDING'}
+                            </span>
+                          </td>
+                          <td style={{ padding: '10px 8px', textAlign: 'right' }}>
+                            <button onClick={() => updateDietCareAdminNutritionist(n._id, { verified: !n.verified, active: !n.verified }).then(load)} style={n.verified ? bad : good}>
+                              {n.verified ? 'Unverify' : 'Verify & Activate'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })()}
 
           {/* CONSULTATIONS TAB */}
           {!loading && tab === 'consultations' && (
