@@ -16,12 +16,19 @@ const AdminCaregivers = () => {
   const [activeCaregiver, setActiveCaregiver] = useState(null);
   const [modalText, setModalText] = useState('');
   const [toast, setToast] = useState(null);
+  const [settlements, setSettlements] = useState([]);
+  const [settlementsLoading, setSettlementsLoading] = useState(false);
+  const [commissionConfigs, setCommissionConfigs] = useState([]);
+  const [commissionLoading, setCommissionLoading] = useState(false);
+  const [disputes, setDisputes] = useState([]);
+  const [disputesLoading, setDisputesLoading] = useState(false);
+  const [newCommission, setNewCommission] = useState({ city: '', commissionRate: 10, minFee: 50, maxFee: 500 });
+  const [showCommissionModal, setShowCommissionModal] = useState(false);
+  const [disputeModal, setDisputeModal] = useState(null);
   const prevUnreadTotalRef = useRef(0);
   const [unreadByCaregiver, setUnreadByCaregiver] = useState({});
   const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
   const [caregiverNotes, setCaregiverNotes] = useState([]);
-  const [settlements, setSettlements] = useState([]);
-  const [settlementsLoading, setSettlementsLoading] = useState(false);
   const [newCaregiver, setNewCaregiver] = useState({
     name: '', age: '', gender: 'male', phone: '', email: '', address: '',
     specialization: 'elder_care', experience: 0, certifications: [],
@@ -66,7 +73,7 @@ useEffect(() => {
   return () => clearInterval(interval);
 }, []);
 
-  const loadData = async () => {
+    const loadData = async () => {
     setLoading(true);
     try {
       if (tab === 'dashboard') {
@@ -76,12 +83,16 @@ useEffect(() => {
         const pendingRes = await api.get('/caregivers/admin/pending');
         setPendingCaregivers(pendingRes.data?.data || []);
         const allRes = await api.get('/caregivers/admin/all');
-setCaregivers(allRes.data?.data || []);
+        setCaregivers(allRes.data?.data || []);
       } else if (tab === 'services') {
         const res = await api.get('/caregivers/admin/services');
         setServices(res.data?.data || []);
       } else if (tab === 'settlements') {
         loadSettlements();
+      } else if (tab === 'commission') {
+        loadCommissionConfigs();
+      } else if (tab === 'disputes') {
+        loadDisputes();
       }
     } catch (error) {
       console.error('Failed to load data:', error);
@@ -93,35 +104,62 @@ setCaregivers(allRes.data?.data || []);
     }
   };
 
-    const loadSettlements = async () => {
+  const loadSettlements = async () => {
     setSettlementsLoading(true);
     try {
       const res = await api.get('/caregivers/admin/settlements');
       setSettlements(res.data?.data || []);
-    } catch (e) {
-      console.error('Failed to load settlements:', e);
-    } finally {
-      setSettlementsLoading(false);
-    }
+    } catch (e) { console.error(e); } finally { setSettlementsLoading(false); }
+  };
+
+  const loadCommissionConfigs = async () => {
+    setCommissionLoading(true);
+    try {
+      const res = await api.get('/caregivers/admin/commission-config');
+      setCommissionConfigs(res.data?.data || []);
+    } catch (e) { console.error(e); } finally { setCommissionLoading(false); }
+  };
+
+  const loadDisputes = async () => {
+    setDisputesLoading(true);
+    try {
+      const res = await api.get('/caregivers/admin/disputes');
+      setDisputes(res.data?.data || []);
+    } catch (e) { console.error(e); } finally { setDisputesLoading(false); }
   };
 
   const handleApproveSettlement = async (id) => {
     if (!window.confirm('Approve this settlement?')) return;
     try {
       await api.put(`/caregivers/admin/settlements/${id}/approve`, { notes: 'Approved by admin' });
-      alert('Approved!');
-      loadSettlements();
+      alert('Approved!'); loadSettlements();
     } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
   };
 
   const handlePaySettlement = async (id) => {
-    if (!window.confirm('Mark as PAID? This creates a payout record.')) return;
+    if (!window.confirm('Mark this settlement as PAID?')) return;
     try {
       await api.put(`/caregivers/admin/settlements/${id}/pay`, {});
-      alert('Marked as paid!');
-      loadSettlements();
+      alert('Marked as paid!'); loadSettlements();
     } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
   };
+
+  const handleAddCommission = async () => {
+    if (!newCommission.city || !newCommission.commissionRate) return alert('City and rate required');
+    try {
+      await api.post('/caregivers/admin/commission-config', newCommission);
+      alert('Added!'); setShowCommissionModal(false);
+      setNewCommission({ city: '', commissionRate: 10, minFee: 50, maxFee: 500 });
+      loadCommissionConfigs();
+    } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
+  };
+
+  const handleResolveDispute = async (bookingId, milestoneIndex, resolution, refundAmount, notes) => {
+    try {
+      await api.put(`/caregivers/admin/disputes/${bookingId}/resolve`, { milestoneIndex, resolution, refundAmount, notes });
+      alert('Resolved!'); setDisputeModal(null); loadDisputes();
+    } catch (e) { alert('Failed: ' + (e.response?.data?.message || e.message)); }
+  }; 
 
     const verifyCaregiver = async (id, status, reason) => {
     try {
@@ -262,9 +300,11 @@ setCaregivers(allRes.data?.data || []);
   	{ id: 'dashboard', label: '📊 Dashboard' },
   	{ id: 'caregivers', label: '🏠 Caregivers' },
   	{ id: 'services', label: '📋 Services' },
-  	{ id: 'reports', label: '📈 Reports' },
-  	{ id: 'settlements', label: '💰 Settlements' },
-       ].map(t => (
+        { id: 'settlements', label: '💰 Settlements' },
+        { id: 'commission', label: '⚙️ Commission' },
+        { id: 'disputes', label: '⚖️ Disputes' },
+        { id: 'reports', label: '📈 Reports' },
+  	].map(t => (
           <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: '0.75rem 1.25rem', backgroundColor: tab === t.id ? '#8b5cf6' : 'transparent', color: tab === t.id ? 'white' : '#1e293b', border: 'none', borderRadius: '0.5rem', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.9rem' }}>{t.label}</button>
         ))}
       </div>
@@ -437,6 +477,76 @@ setCaregivers(allRes.data?.data || []);
               <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>💰</div>
               <p>No settlements yet</p>
             </div>
+          )}
+        </div>
+      )}      
+
+      {/* COMMISSION TAB */}
+      {tab === 'commission' && !loading && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontWeight: 'bold', color: '#1e293b', fontSize: '1.3rem', margin: 0 }}>⚙️ Commission Config ({commissionConfigs.length})</h2>
+            <button onClick={() => setShowCommissionModal(true)} style={{ padding: '0.5rem 1rem', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer' }}>+ Add Config</button>
+          </div>
+          {commissionLoading ? <p style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</p> : commissionConfigs.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>⚙️</div>
+              <p>No commission configs — default 10% applies</p>
+            </div>
+          ) : (
+            <div style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+                <thead>
+                  <tr style={{ borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
+                    <th style={{ padding: '0.75rem', color: '#64748b' }}>City</th>
+                    <th style={{ padding: '0.75rem', color: '#64748b' }}>Rate %</th>
+                    <th style={{ padding: '0.75rem', color: '#64748b' }}>Min Fee</th>
+                    <th style={{ padding: '0.75rem', color: '#64748b' }}>Max Fee</th>
+                    <th style={{ padding: '0.75rem', color: '#64748b' }}>Active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {commissionConfigs.map(c => (
+                    <tr key={c._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={{ padding: '0.75rem', fontWeight: '600' }}>{c.scopeValue || 'Global'}</td>
+                      <td style={{ padding: '0.75rem' }}>{c.percentageRate || 0}%</td>
+                      <td style={{ padding: '0.75rem' }}>₹{c.minFee || 0}</td>
+                      <td style={{ padding: '0.75rem' }}>₹{c.maxFee || 0}</td>
+                      <td style={{ padding: '0.75rem' }}>{c.isActive ? '✅' : '❌'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* DISPUTES TAB */}
+      {tab === 'disputes' && !loading && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+            <h2 style={{ fontWeight: 'bold', color: '#1e293b', fontSize: '1.3rem', margin: 0 }}>⚖️ Disputes ({disputes.length})</h2>
+            <button onClick={loadDisputes} style={{ padding: '0.5rem 1rem', backgroundColor: '#8b5cf6', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer' }}>🔄 Refresh</button>
+          </div>
+          {disputesLoading ? <p style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</p> : disputes.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>⚖️</div>
+              <p>No open disputes</p>
+            </div>
+          ) : (
+            disputes.map(d => (
+              <div key={`${d._id}-${d.milestoneIndex}`} style={{ backgroundColor: 'white', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '0.75rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+                  <div>
+                    <h4 style={{ fontWeight: 'bold', margin: 0 }}>Booking #{d._id?.slice(-8)} — Milestone {d.milestoneIndex + 1}</h4>
+                    <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '0.25rem 0 0' }}>Amount: ₹{d.amount} | Patient: {d.patientName || 'N/A'}</p>
+                  </div>
+                  <button onClick={() => setDisputeModal(d)} style={{ ...buttonStyles.approve, backgroundColor: '#3b82f6' }}>🔍 Resolve</button>
+                </div>
+                <p style={{ margin: 0, fontSize: '0.9rem', color: '#991b1b' }}>"{d.disputeReason}"</p>
+              </div>
+            ))
           )}
         </div>
       )}
