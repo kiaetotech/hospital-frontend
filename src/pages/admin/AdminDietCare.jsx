@@ -1216,5 +1216,3 @@ const AdminDietCare = () => {
 };
 
 export default AdminDietCare;
-
-export default AdminDietCare;
