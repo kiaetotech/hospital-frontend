@@ -29,12 +29,7 @@ const AdminCaregivers = () => {
   const [unreadByCaregiver, setUnreadByCaregiver] = useState({});
   const [notesModalCaregiver, setNotesModalCaregiver] = useState(null);
   const [caregiverNotes, setCaregiverNotes] = useState([]);
-  const [newCaregiver, setNewCaregiver] = useState({
-    name: '', age: '', gender: 'male', phone: '', email: '', address: '',
-    specialization: 'elder_care', experience: 0, certifications: [],
-    hourlyRate: 0, dailyRate: 0, isAvailable: true, isVerified: false
-  });
-
+  
   useEffect(() => {
   if (!localStorage.getItem('adminToken')) {
     navigate('/admin/login');
@@ -238,19 +233,6 @@ useEffect(() => {
       } catch (error) {
         alert('Failed: ' + error.message);
       }
-    }
-  };
-
-  const handleAddCaregiver = async (e) => {
-    e.preventDefault();
-    try {
-      await api.post('/caregivers', newCaregiver);
-      alert('Caregiver added successfully!');
-      setShowAddModal(false);
-      setNewCaregiver({ name: '', age: '', gender: 'male', phone: '', email: '', address: '', specialization: 'elder_care', experience: 0, certifications: [], hourlyRate: 0, dailyRate: 0, isAvailable: true, isVerified: false });
-      loadData();
-    } catch (error) {
-      alert('Failed: ' + error.message);
     }
   };
 
@@ -638,6 +620,42 @@ useEffect(() => {
           </div>
         </div>
       )}
+
+	      {/* Commission Add Modal */}
+      {showCommissionModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '500px', width: '95%' }}>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>⚙️ Add Commission Config</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <input type="text" placeholder="City (empty = global)" value={newCommission.city} onChange={(e) => setNewCommission({ ...newCommission, city: e.target.value })} style={inputStyle} />
+              <input type="number" placeholder="Commission Rate (%)" value={newCommission.commissionRate} onChange={(e) => setNewCommission({ ...newCommission, commissionRate: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" placeholder="Min Fee (₹)" value={newCommission.minFee} onChange={(e) => setNewCommission({ ...newCommission, minFee: Number(e.target.value) })} style={inputStyle} />
+              <input type="number" placeholder="Max Fee (₹)" value={newCommission.maxFee} onChange={(e) => setNewCommission({ ...newCommission, maxFee: Number(e.target.value) })} style={inputStyle} />
+            </div>
+            <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+              <button onClick={handleAddCommission} style={{ ...buttonStyles.approve, flex: 1 }}>Save</button>
+              <button onClick={() => setShowCommissionModal(false)} style={{ padding: '0.75rem 2rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dispute Resolve Modal */}
+      {disputeModal && (
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ backgroundColor: 'white', borderRadius: '1rem', padding: '2rem', maxWidth: '600px', width: '95%' }}>
+            <h3 style={{ fontWeight: 'bold', marginBottom: '1rem' }}>⚖️ Resolve Dispute</h3>
+            <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1rem' }}>"{disputeModal.disputeReason}"</p>
+            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Amount: ₹{disputeModal.amount}</p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <button onClick={() => handleResolveDispute(disputeModal._id, disputeModal.milestoneIndex, 'release_full', 0, 'Released in full')} style={buttonStyles.approve}>✅ Release Full ₹{disputeModal.amount}</button>
+              <button onClick={() => handleResolveDispute(disputeModal._id, disputeModal.milestoneIndex, 'refund_full', 0, 'Refunded to patient')} style={buttonStyles.reject}>❌ Refund Full ₹{disputeModal.amount}</button>
+            </div>
+            <button onClick={() => setDisputeModal(null)} style={{ width: '100%', marginTop: '1rem', padding: '0.75rem', backgroundColor: '#e2e8f0', border: 'none', borderRadius: '0.5rem', cursor: 'pointer' }}>Cancel</button>
+          </div>
+        </div>
+      )}
+
        </div>
     </>
   );
