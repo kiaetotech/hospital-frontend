@@ -38,11 +38,13 @@ const ENDPOINTS = {
     review: (id, data) => ({ method: 'post', url: `${API}/mentalhealth/booking/${id}/review`, body: { rating: data.rating, comment: data.review } }),
     complaint: (id, data) => ({ method: 'post', url: `${API}/mentalhealth/booking/${id}/complaint`, body: data })
   },
-  caregiver: {
+    caregiver: {
     cancelQuote: (id) => ({ method: 'get', url: `${API}/caregivers/bookings/${id}/cancellation-quote` }),
     cancel: (id, reason) => ({ method: 'put', url: `${API}/caregivers/bookings/${id}/cancel`, body: { reason } }),
     review: (id, data) => ({ method: 'post', url: `${API}/caregivers/bookings/${id}/review`, body: { rating: data.rating, comment: data.review } }),
-    complaint: (id, data) => ({ method: 'post', url: `${API}/caregivers/bookings/${id}/complaint`, body: data })
+    complaint: (id, data) => ({ method: 'post', url: `${API}/caregivers/bookings/${id}/complaint`, body: data }),
+    confirmDay: (id, data) => ({ method: 'post', url: `${API}/caregivers/confirm-day/${id}`, body: data }),
+    disputeDay: (id, data) => ({ method: 'post', url: `${API}/caregivers/dispute-day/${id}`, body: data }),
   }
 };
 
@@ -473,6 +475,38 @@ const MyBookings = () => {
     setSelectedBooking(booking);
     setReviewData({ rating: 5, review: '', doctorRating: 5, staffRating: 5, cleanlinessRating: 5, waitTimeRating: 5 });
     setShowReviewModal(true);
+  };
+
+  const handleConfirmCaregiverDay = async (booking) => {
+    const rating = prompt('Rate the service (1-5):', '5');
+    if (rating === null) return;
+    const numRating = Number(rating);
+    if (!Number.isInteger(numRating) || numRating < 1 || numRating > 5) {
+      return alert('Rating must be 1-5');
+    }
+    try {
+      const headers = { Authorization: `Bearer ${localStorage.getItem('token')}` };
+      const ep = ENDPOINTS.caregiver.confirmDay(booking._id, { milestoneIndex: 0, rating: numRating });
+      await axios({ method: ep.method, url: ep.url, data: ep.body, headers });
+      alert('Confirmed! Thank you.');
+      window.location.reload();
+    } catch (e) {
+      alert('Failed: ' + (e.response?.data?.message || e.message));
+    }
+  };
+
+  const handleDisputeCaregiverDay = async (booking) => {
+    const reason = prompt('Describe the issue:');
+    if (!reason || !reason.trim()) return;
+    try {
+      const headers = { Authorization: `Bearer ${localStorage.getItem('token')}` };
+      const ep = ENDPOINTS.caregiver.disputeDay(booking._id, { milestoneIndex: 0, reason: reason.trim() });
+      await axios({ method: ep.method, url: ep.url, data: ep.body, headers });
+      alert('Dispute filed. Admin will review.');
+      window.location.reload();
+    } catch (e) {
+      alert('Failed: ' + (e.response?.data?.message || e.message));
+    }
   };
 
   const submitReview = async () => {
@@ -939,12 +973,37 @@ const MyBookings = () => {
                           {booking.sessionType && <p><strong>📹 Type:</strong> {booking.sessionType}</p>}
                           <p><strong>💰 Amount:</strong> ₹{booking.amount || 0}</p>
                         </>
-                      ) : booking.bookingType === 'caregiver' ? (
+                                            ) : booking.bookingType === 'caregiver' ? (
                         <>
                           {booking.caregiverId?.fullName && <p><strong>🏠 Caregiver:</strong> {booking.caregiverId.fullName}</p>}
                           {booking.startTime && <p><strong>⏰ Time:</strong> {booking.startTime} {booking.endTime ? `– ${booking.endTime}` : ''}</p>}
                           {booking.address && <p><strong>📍 Address:</strong> {booking.address}</p>}
                           <p><strong>💰 Amount:</strong> ₹{booking.totalAmount || 0}</p>
+                          {booking.milestones?.[0] && (
+                            <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '0.25rem' }}>
+                              <strong>Milestone:</strong> {booking.milestones[0].status} • {booking.milestones[0].paymentStatus}
+                              {booking.milestones[0].familyConfirmed && ' • ✅ Confirmed'}
+                            </p>
+                          )}
+                          {booking.milestones?.[0]?.status === 'completed' && !booking.milestones[0].familyConfirmed && (
+                            <div style={{ marginTop: '0.75rem', padding: '0.75rem', backgroundColor: '#f0fdf4', borderRadius: '0.5rem', border: '1px solid #bbf7d0' }}>
+                              <p style={{ fontWeight: '600', marginBottom: '0.5rem', fontSize: '0.9rem' }}>✅ Caregiver completed this service. Confirm?</p>
+                              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                <button
+                                  onClick={() => handleConfirmCaregiverDay(booking)}
+                                  style={{ padding: '0.5rem 1rem', backgroundColor: '#059669', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.85rem' }}
+                                >
+                                  ✅ Confirm & Rate
+                                </button>
+                                <button
+                                  onClick={() => handleDisputeCaregiverDay(booking)}
+                                  style={{ padding: '0.5rem 1rem', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.85rem' }}
+                                >
+                                  ❌ Dispute
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </>
                       ) : booking.bookingType === 'insurance' ? (
                         <>
