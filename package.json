@@ -29,7 +29,8 @@
     "test:loan:smoke": "playwright test tests/loan-smoke.spec.js",
     "test:loan:full": "playwright test tests/loan-full-lifecycle.spec.js",
     "test:notifications": "playwright test tests/notifications.spec.js",
-    "test:notifications:api": "playwright test tests/notifications.spec.js --grep \"API|contract|sort|filter|read\""
+    "test:notifications:api": "playwright test tests/notifications.spec.js --grep \"API|contract|sort|filter|read\"",
+    "test:caregiver": "playwright test tests/caregiver-escrow.spec.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
