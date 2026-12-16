@@ -166,6 +166,7 @@ export default function DietCare() {
   const [showGroceryList, setShowGroceryList] = useState(false);
   const [showWizard, setShowWizard] = useState(false);
   const [savingCheckin, setSavingCheckin] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
@@ -355,21 +356,30 @@ export default function DietCare() {
   return (
     <main style={S.page}>
       <style>{`
-        .dc-nav{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;position:sticky;top:0;z-index:5;background:rgba(247,250,248,.9);backdrop-filter:blur(12px)}
-        .dc-nav a{white-space:nowrap;text-decoration:none;color:#315747;background:#fff;border:1px solid #e1ebe4;border-radius:999px;padding:9px 15px;font-size:12px;font-weight:750}
-        .dc-nav a:hover{background:#e6f5eb}
+        .dc-shell{display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
+        .dc-nav{position:sticky;top:16px;display:flex;flex-direction:column;gap:5px;padding:14px;background:#fff;border:1px solid #e1ebe4;border-radius:20px;box-shadow:0 8px 25px rgba(24,55,38,.05);max-height:calc(100vh - 32px);overflow-y:auto}
+        .dc-nav a{display:flex;align-items:center;gap:11px;text-decoration:none;color:#315747;border-radius:11px;padding:11px 12px;font-size:13px;font-weight:700;transition:background .15s ease}
+        .dc-nav a:hover,.dc-nav a.active{background:#e8f5ec;color:#145b39}
+        .dc-nav small{display:block;color:#8a9a90;font-size:10px;font-weight:600;margin:12px 10px 5px;text-transform:uppercase;letter-spacing:1px}
+        .dc-workspace{min-width:0}
         .dc-card-hover{transition:transform .2s ease,box-shadow .2s ease}
         .dc-card-hover:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(24,55,38,.09)}
         .dc-meal-done{border-color:#9bd6b0!important;background:#f1fbf4!important}
         .dc-meal-check{display:flex;align-items:center;gap:8px;color:#17623e;font-size:12px;font-weight:750;cursor:pointer}
-        @media(max-width:640px){.dc-hero-title{font-size:31px!important}.dc-card{padding:17px!important}}
-        @media print{.dc-nav,.dc-no-print,button{display:none!important}body{background:#fff!important}}
+        .dc-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+        .dc-feature{padding:19px;border:1px solid #e3ece5;border-radius:17px;background:linear-gradient(145deg,#fff,#f5faf6)}
+        .dc-feature-icon{width:42px;height:42px;border-radius:13px;background:#e4f4e9;display:grid;place-items:center;font-size:21px;margin-bottom:12px}
+        .dc-section-kicker{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#278052;text-transform:uppercase}
+        .dc-nav-mobile{display:none}
+        @media(max-width:900px){.dc-shell{grid-template-columns:1fr}.dc-nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}.dc-nav a{font-size:12px;padding:9px}.dc-nav small{grid-column:1/-1}}
+        @media(max-width:560px){.dc-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}.dc-feature-grid{grid-template-columns:1fr}.dc-card{padding:17px!important}}
+        @media print{.dc-nav,.dc-no-print,button{display:none!important}.dc-shell{display:block}body{background:#fff!important}}
       `}</style>
       <div style={S.container}>
         <header style={S.hero}>
           <div>
-            <div style={{ fontSize: 12, letterSpacing: 2, opacity: .8 }}>HOSPITALHUB WELLNESS</div>
-            <h1 style={{ fontSize: 'clamp(30px,5vw,46px)', margin: '12px 0' }}>Eat better. Live healthier.</h1>
+            <div style={{ fontSize: 12, letterSpacing: 2, opacity: .8 }}>HOSPITALHUB · DIETCARE</div>
+            <h1 className="dc-hero-title" style={{ fontSize: 'clamp(30px,5vw,46px)', margin: '12px 0' }}>Eat better. Live healthier.</h1>
             <p style={{ maxWidth: 520, lineHeight: 1.7, opacity: .9 }}>
               Your personalised nutrition companion for everyday health, balanced meals and sustainable progress.
             </p>
@@ -385,10 +395,31 @@ export default function DietCare() {
             </div>
           </div>
         </header>
-        <nav className="dc-nav dc-no-print" aria-label="DietCare sections">
-          <a href="#dc-overview">Overview</a><a href="#dc-plan">Meal plan</a><a href="#dc-foods">Food explorer</a>
-          <a href="#dc-membership">Membership</a><a href="#dc-progress">Progress</a><a href="#dc-support">Support</a>
-        </nav>
+        <div className="dc-shell">
+          <aside className="dc-nav dc-no-print" aria-label="DietCare navigation">
+            <small>My nutrition</small>
+            {[
+              ['overview','⌂','Overview','dc-overview'],
+              ['ai-plan','✦','AI Meal Plan','dc-ai-plan'],
+              ['meal-planner','▦','Meal Planner','dc-plan'],
+              ['food-explorer','◉','Food Explorer','dc-foods'],
+              ['grocery','🛒','Grocery List','dc-grocery'],
+              ['coach','✧','AI Nutrition Coach','dc-coach'],
+              ['dietitian','✚','Ask a Dietitian','dc-dietitian'],
+              ['nutritionist','♧','Ask a Nutritionist','dc-nutritionist'],
+              ['progress','↗','My Progress','dc-progress'],
+              ['profile','♡','Health Profile','dc-health-profile'],
+              ['membership','♛','Membership','dc-membership'],
+              ['support','?','Support','dc-support']
+            ].map(([key,icon,label,target]) => (
+              <a key={key} href={`#${target}`} className={activeTab===key?'active':''} onClick={()=>setActiveTab(key)}>
+                <span aria-hidden="true" style={{width:20,textAlign:'center',fontSize:16}}>{icon}</span>{label}
+              </a>
+            ))}
+            <small>Account</small>
+            <a href="#dc-account" onClick={()=>setActiveTab('profile')}><span style={{width:20,textAlign:'center'}}>⚙</span>Settings &amp; Privacy</a>
+          </aside>
+          <div className="dc-workspace">
 
         {message && (
           <div role="status" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#e8f5ec', color: '#185d38' }}>{message}</div>
@@ -413,7 +444,7 @@ export default function DietCare() {
 
 {!plan && <SamplePlan onStart={() => setShowWizard(true)} />}
 
-        <section id="dc-overview" style={S.grid}>
+        <section id="dc-overview" style={{...S.grid,scrollMarginTop:18}}>
           <div className="dc-card-hover" style={S.card}>
             <div style={S.muted}>CURRENT PLAN</div>
             <h2 style={{ fontSize: 25, margin: '10px 0' }}>
@@ -450,7 +481,19 @@ export default function DietCare() {
           </div>
         </section>
 
-                {showWizard && (
+        <section id="dc-ai-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <div className="dc-section-kicker">Personalised nutrition journey</div>
+          <h2 style={{margin:'8px 0'}}>Create your AI meal plan</h2>
+          <p style={S.muted}>Tell DietCare about your health profile, food preferences, routine and budget. A safety check runs before plan generation. Eligible users can start with a three-day trial plan.</p>
+          <div className="dc-feature-grid" style={{margin:'18px 0'}}>
+            <div className="dc-feature"><div className="dc-feature-icon">🥗</div><b>Made around your food preferences</b><p style={S.muted}>Indian meals, regional choices and dietary preferences.</p></div>
+            <div className="dc-feature"><div className="dc-feature-icon">🛡️</div><b>Safety screening first</b><p style={S.muted}>Some conditions require professional review or may not be suitable for automated planning.</p></div>
+          </div>
+          <button style={{...S.button,...S.primary}} onClick={()=>setShowWizard(true)}> {plan ? 'Update health & food profile' : 'Start my meal plan'} </button>
+          {!activeMembership && <button style={{...S.button,...S.secondary,marginLeft:8}} onClick={beginTrial} disabled={loading}>Activate free 3-day trial</button>}
+        </section>
+
+        {showWizard && (
           <OnboardingWizard
             profile={profile}
             onUpdate={update}
@@ -460,7 +503,7 @@ export default function DietCare() {
           />
         )}
 
-        <section style={{ ...S.card, marginTop: 24 }}>
+        <section id="dc-membership" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
           <h2 style={{ marginTop: 0 }}>Membership & payment</h2>
           <p style={S.muted}>{membership ? `${membership.plan?.toUpperCase() || ''} • ${membership.status || ''} • ${membership.expiresAt ? `expires ${fmtDate(membership.expiresAt)}` : ''}` : 'Start with a free 3-day trial.'}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
@@ -478,7 +521,7 @@ export default function DietCare() {
         </section>
 
         {plan && (
-          <section id="dc-plan" style={{ ...S.card, marginTop: 24 }}>
+          <section id="dc-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
               <div>
                 <h2 style={{ marginTop: 0, marginBottom: 6 }}>
@@ -618,7 +661,50 @@ export default function DietCare() {
           </section>
         )}
 
-        <section id="dc-foods" style={{ ...S.card, marginTop: 24 }}>
+        {!plan && <section id="dc-plan" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+          <h2 style={{marginTop:0}}>Your Meal Planner</h2><p style={S.muted}>Your personalised meal calendar will appear here after you complete the AI Meal Plan setup.</p>
+          <button style={{...S.button,...S.primary}} onClick={()=>setShowWizard(true)}>Create my meal plan</button>
+        </section>}
+        {(!plan || groceryItems.length === 0) && <section id="dc-grocery" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+          <h2 style={{marginTop:0}}>Smart Grocery List</h2><p style={S.muted}>Your ingredient checklist will be created from your active meal plan.</p>
+        </section>}
+
+        <section id="dc-coach" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <div className="dc-section-kicker">Everyday nutrition guidance</div>
+          <h2 style={{margin:'8px 0'}}>AI Nutrition Coach</h2>
+          <p style={S.muted}>Get educational help with food choices, meal ideas and understanding your plan. AI guidance is not a diagnosis or a substitute for medical care.</p>
+          <div className="dc-feature-grid">
+            <div className="dc-feature"><div className="dc-feature-icon">💬</div><b>Understand your meals</b><p style={S.muted}>Use your meal plan and food explorer to learn about ingredients and balanced choices.</p></div>
+            <div className="dc-feature"><div className="dc-feature-icon">🎓</div><b>Learn at your pace</b><p style={S.muted}>Nutrition education and practical healthy-eating guidance.</p></div>
+          </div>
+          <p style={{...S.muted,marginTop:12}}>Interactive AI chat is not connected by this page yet; this section does not pretend to submit chat requests.</p>
+        </section>
+
+        <section id="dc-dietitian" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <div className="dc-section-kicker">Professional support</div><h2 style={{margin:'8px 0'}}>Ask a Dietitian</h2>
+          <p style={S.muted}>Find qualified dietitian support for personalised nutrition guidance and appropriate follow-up.</p>
+          <div className="dc-feature-grid"><div className="dc-feature"><div className="dc-feature-icon">👩‍⚕️</div><b>Professional profile</b><p style={S.muted}>Qualifications, experience, specialisation and languages should be displayed after verification.</p></div><div className="dc-feature"><div className="dc-feature-icon">📅</div><b>Consultation access</b><p style={S.muted}>Availability, booking and consultation history require the professional-booking service.</p></div></div>
+          <p style={{...S.muted,marginTop:12}}>Booking is not wired in the supplied API file. Do not accept payment or show a confirmed appointment until the backend booking and membership entitlements are implemented.</p>
+        </section>
+
+        <section id="dc-nutritionist" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <div className="dc-section-kicker">Professional support</div><h2 style={{margin:'8px 0'}}>Ask a Nutritionist</h2>
+          <p style={S.muted}>Access qualified nutrition professionals for healthy eating, food habits and nutrition education.</p>
+          <div className="dc-feature-grid"><div className="dc-feature"><div className="dc-feature-icon">🥼</div><b>Verified expertise</b><p style={S.muted}>Qualifications, experience, areas of expertise and languages.</p></div><div className="dc-feature"><div className="dc-feature-icon">🗓️</div><b>Appointments and follow-up</b><p style={S.muted}>Consultation scheduling and follow-up history when supported by the connected service.</p></div></div>
+          <p style={{...S.muted,marginTop:12}}>Booking is not wired in the supplied API file. Consultation access must be controlled by package entitlements on the backend.</p>
+        </section>
+
+        <section id="dc-health-profile" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <div className="dc-section-kicker">Your information</div><h2 style={{margin:'8px 0'}}>Health Profile</h2>
+          <p style={S.muted}>Your profile helps personalise meal planning. Review it before generating or updating a plan.</p>
+          <div className="dc-feature-grid">
+            <div className="dc-feature"><b>Personal details</b><p style={S.muted}>Age: {profile.age || 'Not provided'} · Sex: {profile.sex || 'Not provided'}<br/>Height: {profile.heightCm || '—'} cm · Weight: {profile.weightKg || '—'} kg</p></div>
+            <div className="dc-feature"><b>Food and health preferences</b><p style={S.muted}>Region: {profile.region || '—'} · Food preference: {(profile.foodPreference || '—').split('_').join(' ')}<br/>Conditions: {(profile.conditions || []).join(', ') || 'Not provided'}</p></div>
+          </div>
+          <button style={{...S.button,...S.secondary,marginTop:14}} onClick={()=>setShowWizard(true)}>Edit health profile</button>
+        </section>
+
+        <section id="dc-foods" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
           <h2 style={{ marginTop: 0 }}>Food explorer · verified food database</h2>
           <p style={S.muted}>Search the verified natural-food database. Sponsored products are never included in this nutrition search.</p>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -638,7 +724,7 @@ export default function DietCare() {
         </section>
 
         {plan && groceryItems.length > 0 && (
-          <section className="dc-print" style={{ ...S.card, marginTop: 24 }}>
+          <section id="dc-grocery" className="dc-print" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
               <div><h2 style={{ margin: 0 }}>Smart grocery list</h2><p style={S.muted}>Compiled from ingredients in your current meal plan. Check servings and quantities against each recipe.</p></div>
               <div className="dc-no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -691,7 +777,7 @@ export default function DietCare() {
           </section>
         )}
 
-        <section id="dc-support" style={{ ...S.card, marginTop: 24 }}>
+        <section id="dc-support" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
           <h2 style={{ marginTop: 0 }}>Support centre</h2>
           <p style={S.muted}>Use this for payment, plan, meal, technical or service issues. Do not include emergency medical information here.</p>
           <div style={{ display: 'grid', gap: 10 }}>
@@ -716,7 +802,7 @@ export default function DietCare() {
         </section>
 
         {progress.length > 0 && (
-          <section id="dc-progress" style={{ ...S.card, marginTop: 24 }}>
+          <section id="dc-progress" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
             <h2 style={{ marginTop: 0 }}>Your progress & consistency</h2>
             <ProgressChart data={progress} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginTop: 16 }}>
@@ -750,9 +836,15 @@ export default function DietCare() {
           </section>
         )}
 
+        <section id="dc-account" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+          <h2 style={{marginTop:0}}>Settings &amp; Privacy</h2>
+          <p style={S.muted}>Review your saved health information and account preferences. Privacy controls should be connected to the account settings service before offering data deletion or consent changes here.</p>
+        </section>
         <footer style={{ textAlign: 'center', color: '#829087', fontSize: 12, padding: '30px 10px' }}>
           DietCare by HospitalHub · Nutrition support for healthier everyday living
         </footer>
+          </div>
+        </div>
       </div>
     </main>
   );
