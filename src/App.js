@@ -126,12 +126,15 @@ import CreditScoreSimulator from './pages/CreditScoreSimulator';
 // ============================================
 // DIETCARE MODULE IMPORTS
 // ============================================
+// ============================================
+// DIETCARE MODULE IMPORTS
+// ============================================
 import DietCare from './pages/dietcare/DietCare';
+import DietCareLanding from './pages/dietcare/DietCareLanding';
 import DietCareConsultations from './pages/dietcare/DietCareConsultations';
 import DietCareNutritionistDashboard from './pages/dietcare/DietCareNutritionistDashboard';
 import DietCareReviewerDashboard from './pages/dietcare/DietCareReviewerDashboard';
 import AdminDietCare from './pages/admin/AdminDietCare';
-
 // ============================================
 // ADMIN PANEL IMPORTS
 // ============================================
@@ -443,6 +446,7 @@ function App() {
 
 	  {/* DIETCARE MODULE */}
 	  <Route path="/dietcare" element={<DietCare />} />
+	  <Route path="/dietcare/landing" element={<DietCareLanding />} />
 	  <Route path="/dietcare/consultations" element={<DietCareConsultations />} />
 	  <Route path="/dietcare/nutritionist" element={<DietCareNutritionistDashboard />} />
 	  <Route path="/dietcare/reviewer" element={<DietCareReviewerDashboard />} />

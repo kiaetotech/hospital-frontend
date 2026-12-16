@@ -35,18 +35,18 @@ const MEAL_ICON = {
 };
 
 const S = {
-  page: { minHeight: '100vh', background: 'linear-gradient(180deg,#f0f7f2 0%,#f7faf8 420px,#f7f9fc 100%)', color: '#17251e', fontFamily: 'Inter, system-ui, sans-serif', paddingBottom: 50 },
-  container: { maxWidth: 1280, margin: 'auto', padding: '28px 20px' },
-  hero: { background: 'radial-gradient(circle at 85% 15%,rgba(139,219,171,.28),transparent 28%),linear-gradient(120deg,#102f25 0%,#176344 55%,#23845b 100%)', color: 'white', padding: 'clamp(26px,4vw,48px)', borderRadius: 28, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 24, boxShadow: '0 18px 45px rgba(18,75,49,.18)' },
-  button: { border: 0, borderRadius: 13, padding: '12px 18px', fontWeight: 750, cursor: 'pointer', fontSize: 14, transition: 'transform .18s ease, box-shadow .18s ease, background .18s ease' },
-  primary: { background: '#16764a', color: 'white' },
-  secondary: { background: '#e9f4ed', color: '#17623e' },
+  page: { minHeight: '100vh', background: 'linear-gradient(180deg,#f3f7f4 0%,#f7f9f8 360px,#f5f7fb 100%)', color: '#172820', fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif', paddingBottom: 56 },
+  container: { maxWidth: 1480, margin: 'auto', padding: '30px clamp(16px,3vw,38px)' },
+  hero: { background: 'radial-gradient(circle at 82% 12%,rgba(151,231,184,.22),transparent 27%),radial-gradient(circle at 5% 100%,rgba(82,173,128,.22),transparent 34%),linear-gradient(118deg,#102b22 0%,#14543a 52%,#18764c 100%)', color: 'white', padding: 'clamp(28px,4vw,52px)', borderRadius: 30, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 28, boxShadow: '0 22px 55px rgba(15,69,43,.19)', position: 'relative', overflow: 'hidden' },
+  button: { border: 0, borderRadius: 12, padding: '12px 18px', fontWeight: 750, cursor: 'pointer', fontSize: 14, transition: 'transform .18s ease, box-shadow .18s ease, background .18s ease' },
+  primary: { background: '#16764a', color: 'white', boxShadow: '0 7px 18px rgba(22,118,74,.16)' },
+  secondary: { background: '#eaf4ed', color: '#17623e', border: '1px solid #dcebe0' },
   danger: { background: '#b91c1c', color: '#fff' },
-  card: { background: 'rgba(255,255,255,.94)', border: '1px solid #e4ece6', borderRadius: 22, padding: 24, boxShadow: '0 10px 30px rgba(24,55,38,.055)' },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,230px),1fr))', gap: 16, marginTop: 20 },
-  input: { width: '100%', boxSizing: 'border-box', padding: 12, border: '1px solid #dce5de', borderRadius: 10, marginTop: 7, background: '#fff', fontSize: 14 },
+  card: { background: '#ffffff', border: '1px solid #e5ece7', borderRadius: 22, padding: 25, boxShadow: '0 8px 28px rgba(24,55,38,.045)' },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: 16, marginTop: 22 },
+  input: { width: '100%', boxSizing: 'border-box', padding: '12px 14px', border: '1px solid #dce6df', borderRadius: 11, marginTop: 7, background: '#fff', fontSize: 14, color: '#172820', outlineColor: '#62a77c' },
   label: { display: 'block', fontWeight: 650, fontSize: 13, marginBottom: 15 },
-  muted: { color: '#718078', fontSize: 13 },
+  muted: { color: '#718078', fontSize: 13, lineHeight: 1.65 },
   sectionTitle: { fontSize: 21, margin: '30px 0 14px', fontWeight: 800 }
 };
 
@@ -356,23 +356,34 @@ export default function DietCare() {
   return (
     <main style={S.page}>
       <style>{`
-        .dc-shell{display:grid;grid-template-columns:225px minmax(0,1fr);gap:22px;align-items:start;margin-top:22px}
-        .dc-nav{position:sticky;top:16px;display:flex;flex-direction:column;gap:5px;padding:14px;background:#fff;border:1px solid #e1ebe4;border-radius:20px;box-shadow:0 8px 25px rgba(24,55,38,.05);max-height:calc(100vh - 32px);overflow-y:auto}
-        .dc-nav a{display:flex;align-items:center;gap:11px;text-decoration:none;color:#315747;border-radius:11px;padding:11px 12px;font-size:13px;font-weight:700;transition:background .15s ease}
-        .dc-nav a:hover,.dc-nav a.active{background:#e8f5ec;color:#145b39}
-        .dc-nav small{display:block;color:#8a9a90;font-size:10px;font-weight:600;margin:12px 10px 5px;text-transform:uppercase;letter-spacing:1px}
+        .dc-shell{display:grid;grid-template-columns:238px minmax(0,1fr);gap:24px;align-items:start;margin-top:24px}
+        .dc-nav{position:sticky;top:18px;display:flex;flex-direction:column;gap:5px;padding:15px;background:rgba(255,255,255,.96);border:1px solid #e3ebe5;border-radius:22px;box-shadow:0 10px 30px rgba(24,55,38,.055);max-height:calc(100vh - 36px);overflow-y:auto}
+        .dc-nav a{display:flex;align-items:center;gap:11px;text-decoration:none;color:#456052;border-radius:12px;padding:11px 12px;font-size:13px;font-weight:700;transition:background .18s ease,color .18s ease,transform .18s ease}
+        .dc-nav a:hover{background:#f0f7f2;color:#145b39;transform:translateX(2px)}
+        .dc-nav a.active{background:linear-gradient(100deg,#e4f3e9,#f1f8f3);color:#145b39;box-shadow:inset 3px 0 #238653}
+        .dc-nav small{display:block;color:#91a097;font-size:10px;font-weight:800;margin:15px 10px 6px;text-transform:uppercase;letter-spacing:1.25px}
         .dc-workspace{min-width:0}
-        .dc-card-hover{transition:transform .2s ease,box-shadow .2s ease}
-        .dc-card-hover:hover{transform:translateY(-3px);box-shadow:0 14px 34px rgba(24,55,38,.09)}
+        .dc-workspace>section{scroll-margin-top:20px}
+        .dc-workspace>section h2{color:#1c3528;letter-spacing:-.45px}
+        .dc-workspace>section h3{color:#345442}
+        .dc-workspace>section[style*="marginTop"]{box-shadow:0 8px 28px rgba(24,55,38,.045)}
+        .dc-card-hover{transition:transform .2s ease,box-shadow .2s ease;border:1px solid #e4ece6!important}
+        .dc-card-hover:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(24,55,38,.085)}
         .dc-meal-done{border-color:#9bd6b0!important;background:#f1fbf4!important}
         .dc-meal-check{display:flex;align-items:center;gap:8px;color:#17623e;font-size:12px;font-weight:750;cursor:pointer}
         .dc-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-        .dc-feature{padding:19px;border:1px solid #e3ece5;border-radius:17px;background:linear-gradient(145deg,#fff,#f5faf6)}
-        .dc-feature-icon{width:42px;height:42px;border-radius:13px;background:#e4f4e9;display:grid;place-items:center;font-size:21px;margin-bottom:12px}
-        .dc-section-kicker{font-size:11px;font-weight:800;letter-spacing:1.4px;color:#278052;text-transform:uppercase}
-        .dc-nav-mobile{display:none}
+        .dc-feature{padding:20px;border:1px solid #e3ece5;border-radius:17px;background:linear-gradient(145deg,#fff,#f6faf7)}
+        .dc-feature-icon{width:44px;height:44px;border-radius:14px;background:#e7f4eb;display:grid;place-items:center;font-size:21px;margin-bottom:13px}
+        .dc-section-kicker{font-size:10px;font-weight:850;letter-spacing:1.55px;color:#278052;text-transform:uppercase}
+        .dc-hero-title{letter-spacing:-1.4px;line-height:1.08}
+        .dc-workspace button:hover:not(:disabled){filter:brightness(.98);transform:translateY(-1px)}
+        .dc-workspace button:disabled{opacity:.58;cursor:not-allowed}
+        .dc-workspace input:focus,.dc-workspace select:focus,.dc-workspace textarea:focus{outline:3px solid rgba(52,133,86,.13);border-color:#67a77d}
+        @media(max-width:1100px){.dc-shell{grid-template-columns:210px minmax(0,1fr);gap:18px}.dc-nav{padding:11px}.dc-nav a{font-size:12px;padding:10px}}
         @media(max-width:900px){.dc-shell{grid-template-columns:1fr}.dc-nav{position:relative;top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}.dc-nav a{font-size:12px;padding:9px}.dc-nav small{grid-column:1/-1}}
-        @media(max-width:560px){.dc-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}.dc-feature-grid{grid-template-columns:1fr}.dc-card{padding:17px!important}}
+        @media(max-width:700px){#dc-overview{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+        @media(max-width:560px){.dc-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}.dc-feature-grid{grid-template-columns:1fr}.dc-card{padding:17px!important}.dc-workspace>section{border-radius:18px!important}.dc-hero-title{letter-spacing:-.8px}}
+        @media(max-width:420px){#dc-overview{grid-template-columns:1fr!important}}
         @media print{.dc-nav,.dc-no-print,button{display:none!important}.dc-shell{display:block}body{background:#fff!important}}
       `}</style>
       <div style={S.container}>
@@ -387,7 +398,7 @@ export default function DietCare() {
   {plan ? 'Update my nutrition profile' : 'Create my nutrition plan'}
 </button>
           </div>
-          <div style={{ background: 'rgba(255,255,255,.12)', borderRadius: 20, padding: 24, minWidth: 190 }}>
+          <div style={{ background: 'rgba(255,255,255,.12)', border: '1px solid rgba(255,255,255,.18)', backdropFilter: 'blur(8px)', borderRadius: 20, padding: 25, minWidth: 210 }}>
             <div style={{ fontSize: 13, opacity: .8 }}>YOUR DIETCARE STATUS</div>
             <div style={{ fontSize: 24, fontWeight: 800, margin: '12px 0' }}>{activeMembership ? 'Active' : 'Get started'}</div>
             <div style={{ fontSize: 13, opacity: .85 }}>
@@ -444,7 +455,7 @@ export default function DietCare() {
 
 {!plan && <SamplePlan onStart={() => setShowWizard(true)} />}
 
-        <section id="dc-overview" style={{...S.grid,scrollMarginTop:18}}>
+        <section id="dc-overview" className="dc-overview" style={{...S.grid,scrollMarginTop:18}}>
           <div className="dc-card-hover" style={S.card}>
             <div style={S.muted}>CURRENT PLAN</div>
             <h2 style={{ fontSize: 25, margin: '10px 0' }}>
