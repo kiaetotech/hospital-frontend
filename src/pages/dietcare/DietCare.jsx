@@ -1,4 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import TodayCard from './components/dietcare/TodayCard';
+import OnboardingWizard from './components/dietcare/OnboardingWizard';
+import SamplePlan from './components/dietcare/SamplePlan';
 import {
   getDietCareProfile, saveDietCareProfile, startDietCareTrial, generateDietCarePlan,
   getLatestDietCarePlan, changeDietCareMeal, trackDietCareDay, getDietCareProgress,
@@ -161,6 +164,8 @@ export default function DietCare() {
   const [waterLitres, setWaterLitres] = useState(0);
   const [weightToday, setWeightToday] = useState('');
   const [showGroceryList, setShowGroceryList] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
+  const [savingCheckin, setSavingCheckin] = useState(false);
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
@@ -231,7 +236,7 @@ export default function DietCare() {
       await saveDietCareProfile(finalProfile);
       const r = await generateDietCarePlan(finalProfile);
       const data = r.data.data;
-      setPlan(data); setSelectedDay(0); setShowProfile(false);
+      setPlan(data); setSelectedDay(0); setShowProfile(false); setShowWizard(false);
       if (data?.status === 'pending_dietitian_review') setMessage('Your plan has been sent to our certified dietitian for review. You will see it once approved.');
       else if (data?.status === 'pending_nutritionist_review') setMessage('Your plan has been sent to our nutritionist for review. You will see it once approved.');
       else if (data?.status === 'pending_review') setMessage('Plan generated and placed in professional-review workflow.');
@@ -252,29 +257,34 @@ export default function DietCare() {
   };
 
   const markDay = async () => {
-    if (!plan?.days?.[selectedDay]) return;
-    const day = plan.days[selectedDay];
-    const meals = (day.meals || []).map((m, i) => ({
-      mealType: m.mealType,
-      completed: Boolean(completedMeals[`${selectedDay}-${i}`])
-    }));
-    const compliancePercent = meals.length
-      ? Math.round((meals.filter(m => m.completed).length / meals.length) * 100)
-      : 0;
-    const payload = {
-      planId: plan._id, date: day.date, meals,
-      waterLitres: Math.max(0, Math.min(20, Number(waterLitres) || 0)),
-      compliancePercent
-    };
-    if (weightToday !== '' && Number(weightToday) >= 20 && Number(weightToday) <= 400) {
-      payload.weightKg = Number(weightToday);
-    }
-    try {
-      const r = await trackDietCareDay(payload);
-      setProgress(v => [r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]);
-      setMessage(`Daily check-in saved: ${compliancePercent}% meal completion.`);
-    } catch (e) { setMessage(e.response?.data?.message || 'Tracking failed.'); }
+  if (!plan?.days?.[selectedDay]) return;
+  setSavingCheckin(true);
+  const day = plan.days[selectedDay];
+  const meals = (day.meals || []).map((m, i) => ({
+    mealType: m.mealType,
+    completed: Boolean(completedMeals[`${selectedDay}-${i}`])
+  }));
+  const compliancePercent = meals.length
+    ? Math.round((meals.filter(m => m.completed).length / meals.length) * 100)
+    : 0;
+  const payload = {
+    planId: plan._id, date: day.date, meals,
+    waterLitres: Math.max(0, Math.min(20, Number(waterLitres) || 0)),
+    compliancePercent
   };
+  if (weightToday !== '' && Number(weightToday) >= 20 && Number(weightToday) <= 400) {
+    payload.weightKg = Number(weightToday);
+  }
+  try {
+    const r = await trackDietCareDay(payload);
+    setProgress(v => [r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]);
+    setMessage(`Daily check-in saved: ${compliancePercent}% meal completion.`);
+  } catch (e) {
+    setMessage(e.response?.data?.message || 'Tracking failed.');
+  } finally {
+    setSavingCheckin(false);
+  }
+};
 
   const subscribe = async (planName) => {
     setLoading(true); setMessage('Opening secure payment…');
@@ -324,6 +334,9 @@ export default function DietCare() {
   const loadReviews = async () => { try { const r = await getDietCarePendingReviews(); setReviews(r.data?.data || []); } catch (e) { setMessage(e.response?.data?.message || 'Could not load review queue.'); } };
   const review = async (id, decision) => { try { await reviewDietCarePlan(id, { decision }); await loadReviews(); if (plan?._id === id) await load(); } catch (e) { setMessage(e.response?.data?.message || 'Review failed.'); } };
 
+  const trackedToday = trackedDates.has(new Date().toDateString());
+  const onMealToggle = (mealIndex, checked) =>
+  setCompletedMeals(v => ({ ...v, [`${selectedDay}-${mealIndex}`]: checked }));
   const activeDay = plan?.days?.[selectedDay];
   const groceryItems = [...new Map((plan?.days || []).flatMap(day =>
     (day.meals || []).flatMap(meal => (meal.items || []).map(item => [String(item.name || '').toLowerCase(), String(item.name || '').trim()]))
@@ -359,9 +372,9 @@ export default function DietCare() {
             <p style={{ maxWidth: 520, lineHeight: 1.7, opacity: .9 }}>
               Your personalised nutrition companion for everyday health, balanced meals and sustainable progress.
             </p>
-            <button style={{ ...S.button, background: '#fff', color: '#145b39' }} onClick={() => setShowProfile(v => !v)}>
-              {showProfile ? 'Hide profile' : (plan ? 'Update my nutrition profile' : 'Create my nutrition plan')}
-            </button>
+            <button style={{ ...S.button, background: '#fff', color: '#145b39' }} onClick={() => setShowWizard(true)}>
+  {plan ? 'Update my nutrition profile' : 'Create my nutrition plan'}
+</button>
           </div>
           <div style={{ background: 'rgba(255,255,255,.12)', borderRadius: 20, padding: 24, minWidth: 190 }}>
             <div style={{ fontSize: 13, opacity: .8 }}>YOUR DIETCARE STATUS</div>
@@ -379,6 +392,25 @@ export default function DietCare() {
         {message && (
           <div role="status" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#e8f5ec', color: '#185d38' }}>{message}</div>
         )}
+
+	{plan && plan.days?.length > 0 && !pendingReview && (
+  <div style={{ marginTop: 20 }}>
+    <TodayCard
+      plan={plan}
+      selectedDay={selectedDay}
+      completedMeals={completedMeals}
+      waterLitres={waterLitres}
+      streak={streak}
+      trackedToday={trackedToday}
+      onMealToggle={onMealToggle}
+      onWaterChange={setWaterLitres}
+      onSaveDay={markDay}
+      saving={savingCheckin}
+    />
+  </div>
+)}
+
+{!plan && <SamplePlan onStart={() => setShowWizard(true)} />}
 
         <section id="dc-overview" style={S.grid}>
           <div className="dc-card-hover" style={S.card}>
@@ -417,108 +449,14 @@ export default function DietCare() {
           </div>
         </section>
 
-        {showProfile && (
-          <section style={{ ...S.card, marginTop: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-              <div>
-                <h2 style={{ margin: 0 }}>Your nutrition profile</h2>
-                <p style={S.muted}>Share basic details so DietCare can prepare a suitable plan.</p>
-              </div>
-              <button style={{ ...S.button, background: '#f0f2f0' }} onClick={() => setShowProfile(false)}>Close ✕</button>
-            </div>
-
-            <div style={S.grid}>
-              <label style={S.label}>Age<input style={S.input} type="number" min="13" max="120" value={profile.age} onChange={e => update('age', e.target.value)} /></label>
-              <label style={S.label}>Sex<select style={S.input} value={profile.sex} onChange={e => update('sex', e.target.value)}><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></label>
-              <label style={S.label}>Height (cm)<input style={S.input} type="number" min="100" max="250" value={profile.heightCm} onChange={e => update('heightCm', e.target.value)} /><span style={S.muted}>Use centimeters, e.g. 170 for 5'7"</span></label>
-              <label style={S.label}>Current weight (kg)<input style={S.input} type="number" step="0.1" value={profile.weightKg} onChange={e => update('weightKg', e.target.value)} /></label>
-              <label style={S.label}>Target weight (kg)<input style={S.input} type="number" step="0.1" value={profile.targetWeightKg} onChange={e => update('targetWeightKg', e.target.value)} /></label>
-              <label style={S.label}>Target date<input style={S.input} type="date" value={profile.targetDate ? String(profile.targetDate).slice(0, 10) : ''} onChange={e => update('targetDate', e.target.value)} /></label>
-              <label style={S.label}>Health goal
-                <select style={S.input} value={profile.goal} onChange={e => update('goal', e.target.value)}>
-                  <option value="general_wellness">General wellness</option>
-                  <option value="weight_loss">Weight loss</option>
-                  <option value="weight_gain">Weight gain</option>
-                  <option value="weight_maintenance">Weight maintenance</option>
-                  <option value="cholesterol">Cholesterol</option>
-                  <option value="fitness">Fitness</option>
-                  <option value="disease_management">Health condition nutrition</option>
-                </select>
-              </label>
-              <label style={S.label}>Food preference
-                <select style={S.input} value={profile.foodPreference} onChange={e => update('foodPreference', e.target.value)}>
-                  <option value="no_preference">No preference</option>
-                  <option value="vegetarian">Vegetarian</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="non_vegetarian">Non-vegetarian</option>
-                  <option value="vegan">Vegan</option>
-                </select>
-              </label>
-              <label style={S.label}>Activity level
-                <select style={S.input} value={profile.activityLevel} onChange={e => update('activityLevel', e.target.value)}>
-                  <option value="sedentary">Sedentary</option>
-                  <option value="light">Light</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="high">High</option>
-                </select>
-              </label>
-              <label style={S.label}>Region<input style={S.input} value={profile.region} onChange={e => update('region', e.target.value)} /></label>
-              <label style={S.label}>Daily food budget (₹)<input style={S.input} type="number" min="50" step="10" value={profile.budgetPerDay} onChange={e => update('budgetPerDay', e.target.value)} /><span style={S.muted}>Realistic minimum ₹50/day</span></label>
-              <label style={S.label}>Cooking availability
-                <select style={S.input} value={profile.cookingAvailability} onChange={e => update('cookingAvailability', e.target.value)}>
-                  <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-                </select>
-              </label>
-            </div>
-
-            <h3 style={{ marginTop: 20 }}>Health requirements</h3>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {conditionList.map(c => (
-                <button key={c} type="button" onClick={() => toggleCondition(c)}
-                  style={{
-                    border: '1px solid #d8e3db', borderRadius: 999, padding: '8px 14px',
-                    cursor: 'pointer', fontSize: 13,
-                    background: profile.conditions.includes(c) ? '#ccfbf1' : '#f5f5f5',
-                    color: profile.conditions.includes(c) ? '#0f766e' : '#333',
-                    fontWeight: profile.conditions.includes(c) ? 700 : 400
-                  }}>
-                  {profile.conditions.includes(c) ? '✓ ' : ''}{c}
-                </button>
-              ))}
-            </div>
-
-            <label style={S.label}>Other health conditions (comma separated)
-              <input style={S.input} value={profile._otherConditions || ''} onChange={e => update('_otherConditions', e.target.value)} />
-            </label>
-
-            <div style={S.grid}>
-              <label style={S.label}>Allergies (comma separated)<input style={S.input} value={(profile.allergies || []).join(', ')} onChange={e => update('allergies', e.target.value.split(',').map(x => x.trim()).filter(Boolean))} /></label>
-              <label style={S.label}>Preferred cuisines<input style={S.input} placeholder="e.g. Maharashtrian, Gujarati, South Indian" value={(profile.preferredCuisines || []).join(', ')} onChange={e => update('preferredCuisines', e.target.value.split(',').map(x => x.trim()).filter(Boolean))} /></label>
-              <label style={S.label}>Foods you dislike<input style={S.input} value={(profile.dislikes || []).join(', ')} onChange={e => update('dislikes', e.target.value.split(',').map(x => x.trim()).filter(Boolean))} /></label>
-            </div>
-
-            <label style={{ display: 'flex', gap: 10, margin: '20px 0', fontSize: 13 }}>
-              <input type="checkbox" checked={!!profile.productRecommendations} onChange={e => update('productRecommendations', e.target.checked)} />
-              Show optional product/affiliate recommendations separately from my core diet.
-            </label>
-
-            <label style={{ display: 'flex', gap: 10, margin: '20px 0', fontSize: 13 }}>
-              <input type="checkbox" checked={!!profile.disclaimerAcceptedAt} onChange={e => update('disclaimerAcceptedAt', e.target.checked ? new Date().toISOString() : null)} />
-              I understand DietCare provides nutrition guidance and does not diagnose, prescribe or replace medical care.
-            </label>
-
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button type="button" style={{ ...S.button, ...S.secondary }} onClick={runSafety} disabled={loading}>{loading ? 'Checking…' : 'Check goal safety'}</button>
-              <button type="button" style={{ ...S.button, ...S.primary }} onClick={generate} disabled={loading}>{loading ? 'Generating…' : 'Generate my meal plan'}</button>
-            </div>
-
-            {safetyResult && (
-              <div style={{ marginTop: 16, padding: 14, background: '#f0fdfa', borderRadius: 10, fontSize: 13 }}>
-                <b>{safetyResult.safety?.blocked ? 'Not suitable for automated planning' : safetyResult.safety?.requiresProfessionalReview ? 'Professional review required' : 'Suitable for automated planning'}</b>
-                {(safetyResult.safety?.warnings || []).map((w, i) => <p key={i} style={{ margin: '6px 0', color: '#92400e' }}>{w}</p>)}
-              </div>
-            )}
-          </section>
+                {showWizard && (
+          <OnboardingWizard
+            profile={profile}
+            onUpdate={update}
+            onComplete={async () => { await generate(); }}
+            onCancel={() => setShowWizard(false)}
+            loading={loading}
+          />
         )}
 
         <section style={{ ...S.card, marginTop: 24 }}>
