@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import TodayCard from '../../components/dietcare/TodayCard';
 import OnboardingWizard from '../../components/dietcare/OnboardingWizard';
 import SamplePlan from '../../components/dietcare/SamplePlan';
-
 import {
   getDietCareProfile, saveDietCareProfile, startDietCareTrial, generateDietCarePlan,
   getLatestDietCarePlan, changeDietCareMeal, trackDietCareDay, getDietCareProgress,
@@ -335,9 +334,16 @@ export default function DietCare() {
   const loadReviews = async () => { try { const r = await getDietCarePendingReviews(); setReviews(r.data?.data || []); } catch (e) { setMessage(e.response?.data?.message || 'Could not load review queue.'); } };
   const review = async (id, decision) => { try { await reviewDietCarePlan(id, { decision }); await loadReviews(); if (plan?._id === id) await load(); } catch (e) { setMessage(e.response?.data?.message || 'Review failed.'); } };
 
+    const trackedDates = new Set(progress.map(p => new Date(p.date).toDateString()));
+  const streak = (() => { let n = 0; const d = new Date(); d.setHours(0, 0, 0, 0); while (trackedDates.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); } return n; })();
+
   const trackedToday = trackedDates.has(new Date().toDateString());
   const onMealToggle = (mealIndex, checked) =>
-  setCompletedMeals(v => ({ ...v, [`${selectedDay}-${mealIndex}`]: checked }));
+    setCompletedMeals(v => ({ ...v, [`${selectedDay}-${mealIndex}`]: checked }));
+
+  const todayCompliance = progress[0]?.compliancePercent || 0;
+  const latestWeight = progress.find(p => p.weightKg)?.weightKg;
+
   const activeDay = plan?.days?.[selectedDay];
   const groceryItems = [...new Map((plan?.days || []).flatMap(day =>
     (day.meals || []).flatMap(meal => (meal.items || []).map(item => [String(item.name || '').toLowerCase(), String(item.name || '').trim()]))
@@ -345,12 +351,6 @@ export default function DietCare() {
   const activeMembership = membership && ['trial', 'active'].includes(membership.status) && membership.expiresAt && new Date(membership.expiresAt) >= new Date();
   const pendingReview = plan && ['pending_review', 'pending_nutritionist_review', 'pending_dietitian_review'].includes(plan.status);
   const planLocked = plan && (plan.locked || (plan.days && plan.days.length === 0 && pendingReview));
-
-  const trackedDates = new Set(progress.map(p => new Date(p.date).toDateString()));
-  const streak = (() => { let n = 0; const d = new Date(); d.setHours(0, 0, 0, 0); while (trackedDates.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); } return n; })();
-
-  const todayCompliance = progress[0]?.compliancePercent || 0;
-  const latestWeight = progress.find(p => p.weightKg)?.weightKg;
 
   return (
     <main style={S.page}>
