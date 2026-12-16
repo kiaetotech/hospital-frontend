@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import TodayCard from './components/dietcare/TodayCard';
-import OnboardingWizard from './components/dietcare/OnboardingWizard';
-import SamplePlan from './components/dietcare/SamplePlan';
+import TodayCard from '../../components/dietcare/TodayCard';
+import OnboardingWizard from '../../components/dietcare/OnboardingWizard';
+import SamplePlan from '../../components/dietcare/SamplePlan';
+
 import {
   getDietCareProfile, saveDietCareProfile, startDietCareTrial, generateDietCarePlan,
   getLatestDietCarePlan, changeDietCareMeal, trackDietCareDay, getDietCareProgress,
