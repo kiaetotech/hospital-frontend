@@ -572,6 +572,7 @@ export const getDietCareProgress = () => api.get('/dietcare/progress');
 export const getDietCareMembership = () => api.get('/dietcare/membership');
 export const createDietCareMembershipOrder = (plan) => api.post('/dietcare/membership/order', { plan });
 export const verifyDietCareMembership = (data) => api.post('/dietcare/membership/verify', data);
+export const getDietCarePlans = () => api.get('/dietcare/plans');
 
 const dietCareAdminConfig = () => ({
   headers: {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TodayCard from '../../components/dietcare/TodayCard';
 import OnboardingWizard from '../../components/dietcare/OnboardingWizard';
 import SamplePlan from '../../components/dietcare/SamplePlan';
@@ -18,7 +18,8 @@ const initial = {
   budgetPerDay: 200, mealSourcePreference: 'home_cooked_first', mealPreparer: 'family',
   preferredCuisines: [], regionalFoodsPriority: true,
   wakeTime: '07:00', workStart: '09:00', workEnd: '18:00', cookingAvailability: 'medium',
-  productRecommendations: false, disclaimerAcceptedAt: null
+  productRecommendations: false, disclaimerAcceptedAt: null,
+  _otherConditions: ''
 };
 
 // space-separated PCOS PCOD so backend normalizeCondition → pcos_pcod
@@ -53,8 +54,29 @@ const S = {
 const unwrap = r => r?.data?.data ?? r?.data ?? r ?? null;
 const money = v => `₹${Number(v || 0).toLocaleString('en-IN')}`;
 const fmt1 = n => Number(n || 0).toFixed(1);
-const fmtDate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—';
-
+const fmtDate = d => {
+  if (!d) return '—';
+  const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+const fmtDateLong = d => {
+  if (!d) return '—';
+  const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+};
+const dateKey = d => {
+  const date = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d);
+  if (Number.isNaN(date.getTime())) return '';
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+const todayKey = () => dateKey(new Date());
+const sortByDateDesc = arr => [...(arr || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+const buildFinalProfile = profile => {
+  const extra = String(profile._otherConditions || '').split(',').map(x => x.trim()).filter(Boolean);
+  return { ...profile, conditions: [...(profile.conditions || []), ...extra] };
+};
 function MacroDonut({ protein = 0, carbs = 0, fat = 0, size = 140 }) {
   const p = Math.max(0, Number(protein) * 4);
   const c = Math.max(0, Number(carbs) * 4);
@@ -138,6 +160,23 @@ function StatusChip({ status }) {
   );
 }
 
+function EmptyState({ icon = '🍽️', title, desc, action }) {
+  return (
+    <div style={{ textAlign: 'center', padding: '34px 20px', border: '1px dashed #dce6df', borderRadius: 16, background: '#fafcfb' }}>
+      <div style={{ fontSize: 36, marginBottom: 8 }} aria-hidden="true">{icon}</div>
+      <div style={{ fontWeight: 800, fontSize: 16, color: '#1c3528' }}>{title}</div>
+      {desc && <p style={{ color: '#718078', fontSize: 13, lineHeight: 1.65, margin: '6px auto 0', maxWidth: 420 }}>{desc}</p>}
+      {action && <div style={{ marginTop: 14 }}>{action}</div>}
+    </div>
+  );
+}
+
+function Skeleton({ w = '100%', h = 16, radius = 8, style = {} }) {
+  return (
+    <div style={{ width: w, height: h, borderRadius: radius, background: 'linear-gradient(90deg,#eef2ee 25%,#f7faf8 50%,#eef2ee 75%)', backgroundSize: '200% 100%', animation: 'dc-skel 1.2s ease-in-out infinite', ...style }} />
+  );
+}
+
 export default function DietCare() {
   const [profile, setProfile] = useState(initial);
   const [plan, setPlan] = useState(null);
@@ -167,31 +206,58 @@ export default function DietCare() {
   const [showWizard, setShowWizard] = useState(false);
   const [savingCheckin, setSavingCheckin] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [mealChangeModal, setMealChangeModal] = useState(null); // { dayIndex, mealIndex, reason, note }
+  const [loadError, setLoadError] = useState('');
+  const navSections = useRef([]);
+  useEffect(() => {
+    const ids = ['dc-overview','dc-ai-plan','dc-plan','dc-foods','dc-grocery','dc-coach','dc-dietitian','dc-nutritionist','dc-progress','dc-health-profile','dc-membership','dc-support'];
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) setActiveTab(e.target.id.replace('dc-','')); });
+    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
+    ids.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
+    return () => obs.disconnect();
+  }, [plan, activeMembership]);
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
-  const load = async () => {
+    const load = useCallback(async () => {
+    setLoadError('');
     try {
-      const [p, m, latest, pr, fb, cp, promo] = await Promise.all([
+      const results = await Promise.allSettled([
         getDietCareProfile(), getDietCareMembership(), getLatestDietCarePlan(), getDietCareProgress(),
-        getMyDietCareFeedback().catch(() => ({ data: { data: [] } })),
-        getMyDietCareComplaints().catch(() => ({ data: { data: [] } })),
-        getDietCarePromotions().catch(() => ({ data: { data: [] } }))
+        getMyDietCareFeedback(), getMyDietCareComplaints(), getDietCarePromotions()
       ]);
-      if (p.data?.data) setProfile(v => ({ ...v, ...p.data.data }));
-      setMembership(m.data?.data || null);
-      setPlan(latest.data?.data || null);
-      setProgress(pr.data?.data || []);
-      setFeedback(fb.data?.data || []);
-      setComplaints(cp.data?.data || []);
-      setPromotions(promo.data?.data || []);
+      const [p, m, latest, pr, fb, cp, promo] = results;
+      if (p.status === 'fulfilled' && p.value.data?.data) setProfile(v => ({ ...v, ...p.value.data.data }));
+      if (m.status === 'fulfilled') setMembership(m.value.data?.data || null);
+      if (latest.status === 'fulfilled') setPlan(latest.value.data?.data || null);
+      if (pr.status === 'fulfilled') setProgress(sortByDateDesc(pr.value.data?.data || []));
+      if (fb.status === 'fulfilled') setFeedback(fb.value.data?.data || []);
+      if (cp.status === 'fulfilled') setComplaints(cp.value.data?.data || []);
+      if (promo.status === 'fulfilled') setPromotions(promo.value.data?.data || []);
       if (user.role === 'admin') setAdminMode(true);
+      if (p.status === 'rejected' && p.reason?.response?.status === 401) {
+        setLoadError('Your session has expired. Please log in again.');
+      }
     } catch (e) {
-      if (e.response?.status === 401) setMessage('Your session has expired. Please log in again.');
-      else setMessage(e.response?.data?.message || 'Could not load DietCare.');
+      setLoadError(e.response?.data?.message || 'Could not load DietCare.');
+    } finally {
+      setInitialLoading(false);
     }
-  };
-  useEffect(() => { load(); }, []);
+  }, [user.role]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!plan?.days?.length) return;
+    if (selectedDay >= plan.days.length) setSelectedDay(0);
+  }, [plan, selectedDay]);
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [load]);
 
   const update = (key, value) => setProfile(v => ({ ...v, [key]: value }));
   const toggleCondition = c => setProfile(v => ({
@@ -199,17 +265,23 @@ export default function DietCare() {
     conditions: v.conditions.includes(c) ? v.conditions.filter(x => x !== c) : [...v.conditions, c]
   }));
 
+    const trialUsed = Boolean(membership && ['expired', 'cancelled', 'active', 'trial'].includes(membership.status));
   const beginTrial = async () => {
+    if (trialUsed) return setMessage('Trial already used. Choose a membership plan to continue.');
     setLoading(true); setMessage('');
-    try { const r = await startDietCareTrial(); setMembership(r.data.data); setMessage('Your 3-day DietCare trial is active.'); }
-    catch (e) { setMessage(e.response?.data?.message || 'Could not start trial.'); }
+    try {
+      const r = await startDietCareTrial();
+      setMembership(r.data.data);
+      setMessage('Your 3-day DietCare trial is active.');
+      await load();
+    } catch (e) { setMessage(e.response?.data?.message || 'Could not start trial.'); }
     finally { setLoading(false); }
   };
 
   const runSafety = async () => {
     setLoading(true); setMessage('Checking your goal and health profile…');
     try {
-      const finalProfile = { ...profile, conditions: [...(profile.conditions || []), ...(profile._otherConditions || '').split(',').map(x => x.trim()).filter(Boolean)] };
+      const finalProfile = buildFinalProfile(profile);
       const r = await runDietCareSafetyCheck(finalProfile);
       setSafetyResult(r.data?.data || null);
       setMessage(r.data?.data?.safety?.blocked ? (r.data?.data?.safety?.warnings?.[0] || 'DietCare cannot automate this goal.') : 'Safety check completed.');
@@ -217,9 +289,11 @@ export default function DietCare() {
     finally { setLoading(false); }
   };
 
-  const searchFoods = async () => {
+    const searchFoods = async () => {
+    const q = foodQuery.trim();
+    if (!q) { setFoods([]); return; }
     setFoodSearchLoading(true);
-    try { const r = await getDietCareFoods(foodQuery); setFoods(r.data?.data || []); }
+    try { const r = await getDietCareFoods(q); setFoods(r.data?.data || []); }
     catch (e) { setMessage(e.response?.data?.message || 'Food search failed.'); }
     finally { setFoodSearchLoading(false); }
   };
@@ -231,13 +305,14 @@ export default function DietCare() {
     const height = Number(profile.heightCm);
     if (height < 100 || height > 250) return setMessage('Height must be in centimeters (e.g., 170 for 5\'7"). Please correct it.');
     if (!profile.disclaimerAcceptedAt) return setMessage('Please accept the nutrition disclaimer.');
+        if (loading) return;
     setLoading(true); setMessage('Building your personalized plan…');
     try {
-      const finalProfile = { ...profile, conditions: [...(profile.conditions || []), ...(profile._otherConditions || '').split(',').map(x => x.trim()).filter(Boolean)] };
+      const finalProfile = buildFinalProfile(profile);
       await saveDietCareProfile(finalProfile);
       const r = await generateDietCarePlan(finalProfile);
       const data = r.data.data;
-      setPlan(data); setSelectedDay(0); setShowProfile(false); setShowWizard(false);
+      setPlan(data); setSelectedDay(0); setCompletedMeals({}); setWaterLitres(0); setWeightToday(''); setShowWizard(false);
       if (data?.status === 'pending_dietitian_review') setMessage('Your plan has been sent to our certified dietitian for review. You will see it once approved.');
       else if (data?.status === 'pending_nutritionist_review') setMessage('Your plan has been sent to our nutritionist for review. You will see it once approved.');
       else if (data?.status === 'pending_review') setMessage('Plan generated and placed in professional-review workflow.');
@@ -250,20 +325,31 @@ export default function DietCare() {
     } finally { setLoading(false); }
   };
 
-  const changeMeal = async (dayIndex, mealIndex) => {
-    const reason = window.prompt('Why do you want to change this meal? (e.g. too expensive, don\'t like it, too hard to cook)', '');
-    if (reason === null) return;
-    try { const r = await changeDietCareMeal(plan._id, { dayIndex, mealIndex, reason }); setPlan(r.data.data); setMessage('Meal changed and daily nutrition recalculated.'); }
-    catch (e) { setMessage(e.response?.data?.message || 'Could not change this meal.'); }
+    const changeMeal = (dayIndex, mealIndex) => {
+    setMealChangeModal({ dayIndex, mealIndex, reason: 'too_expensive', note: '' });
   };
 
-  const markDay = async () => {
-  if (!plan?.days?.[selectedDay]) return;
+  const confirmChangeMeal = async () => {
+    if (!mealChangeModal || !plan?._id) return;
+    const { dayIndex, mealIndex, reason, note } = mealChangeModal;
+    const finalReason = note.trim() ? `${reason}: ${note.trim()}` : reason;
+    setMealChangeModal(null);
+    try {
+      const r = await changeDietCareMeal(plan._id, { dayIndex, mealIndex, reason: finalReason });
+      setPlan(r.data.data);
+      setCompletedMeals({});
+      setMessage('Meal changed and daily nutrition recalculated.');
+    } catch (e) { setMessage(e.response?.data?.message || 'Could not change this meal.'); }
+  };
+
+    const markDay = async () => {
+  if (!plan?.days?.[selectedDay] || savingCheckin) return;
   setSavingCheckin(true);
   const day = plan.days[selectedDay];
+  const dayKey = dateKey(day.date);
   const meals = (day.meals || []).map((m, i) => ({
     mealType: m.mealType,
-    completed: Boolean(completedMeals[`${selectedDay}-${i}`])
+    completed: Boolean(completedMeals[`${dayKey}-${i}`])
   }));
   const compliancePercent = meals.length
     ? Math.round((meals.filter(m => m.completed).length / meals.length) * 100)
@@ -277,8 +363,11 @@ export default function DietCare() {
     payload.weightKg = Number(weightToday);
   }
   try {
-    const r = await trackDietCareDay(payload);
-    setProgress(v => [r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]);
+        const r = await trackDietCareDay(payload);
+    setProgress(v => sortByDateDesc([r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]));
+    setCompletedMeals({});
+    setWaterLitres(0);
+    setWeightToday('');
     setMessage(`Daily check-in saved: ${compliancePercent}% meal completion.`);
   } catch (e) {
     setMessage(e.response?.data?.message || 'Tracking failed.');
@@ -303,11 +392,19 @@ export default function DietCare() {
         key: key_id, amount: order.amount, currency: order.currency, name: 'HospitalHub DietCare',
         description: `DietCare ${planName} membership`, order_id: order.id,
         prefill: { name: u?.name || user.name || '', email: u?.email || user.email || '', contact: (u?.phone || user.phone || '').replace('+91', '') },
-        handler: async response => {
-          try { const v = await verifyDietCareMembership({ ...response, membershipId }); setMembership(v.data.data); setMessage('Payment verified and membership activated.'); }
-          catch (e) { setMessage(e.response?.data?.message || 'Payment verification failed. Check membership status before retrying.'); }
+                handler: async response => {
+          try {
+            const v = await verifyDietCareMembership({ ...response, membershipId });
+            setMembership(v.data.data);
+            setMessage('Payment verified and membership activated.');
+            await load();
+          } catch (e) {
+            setMessage(e.response?.data?.message || 'Payment verification failed. Check membership status before retrying.');
+          } finally {
+            setLoading(false);
+          }
         },
-        modal: { ondismiss: () => setMessage('Payment window closed. If money was deducted, check membership status before paying again.') }
+        modal: { ondismiss: () => { setLoading(false); setMessage('Payment window closed. If money was deducted, check membership status before paying again.'); } }
       });
       rz.open();
     } catch (e) { setMessage(e.response?.data?.message || e.message || 'Membership payment could not be started.'); }
@@ -316,7 +413,7 @@ export default function DietCare() {
 
   const submitRating = async () => {
     if (!plan?._id || !rating) return setMessage('Please select a rating from 1 to 5.');
-    try { const r = await rateDietCarePlan({ planId: plan._id, rating, comment: ratingComment, category: 'plan_quality' }); setFeedback(v => [r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]); setRatingComment(''); setMessage('Thank you. Your rating was submitted.'); }
+        try { const r = await rateDietCarePlan({ planId: plan._id, rating, comment: ratingComment, category: 'plan_quality' }); setFeedback(v => [r.data.data, ...v.filter(x => String(x._id) !== String(r.data.data._id))]); setRatingComment(''); setRating(0); setMessage('Thank you. Your rating was submitted.'); }
     catch (e) { setMessage(e.response?.data?.message || 'Rating could not be submitted.'); }
   };
 
@@ -332,24 +429,51 @@ export default function DietCare() {
     catch (e) { setMessage(e.response?.data?.message || 'Complaint could not be submitted.'); }
   };
 
-  const loadReviews = async () => { try { const r = await getDietCarePendingReviews(); setReviews(r.data?.data || []); } catch (e) { setMessage(e.response?.data?.message || 'Could not load review queue.'); } };
+    const loadReviews = async () => {
+    setReviewsLoading(true);
+    try { const r = await getDietCarePendingReviews(); setReviews(r.data?.data || []); }
+    catch (e) { setMessage(e.response?.data?.message || 'Could not load review queue.'); }
+    finally { setReviewsLoading(false); }
+  };
   const review = async (id, decision) => { try { await reviewDietCarePlan(id, { decision }); await loadReviews(); if (plan?._id === id) await load(); } catch (e) { setMessage(e.response?.data?.message || 'Review failed.'); } };
 
-    const trackedDates = new Set(progress.map(p => new Date(p.date).toDateString()));
-  const streak = (() => { let n = 0; const d = new Date(); d.setHours(0, 0, 0, 0); while (trackedDates.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); } return n; })();
+      const trackedDates = useMemo(() => new Set(progress.map(p => dateKey(p.date))), [progress]);
+  const streak = useMemo(() => {
+    let n = 0;
+    const d = new Date(); d.setHours(0, 0, 0, 0);
+    if (!trackedDates.has(dateKey(d))) d.setDate(d.getDate() - 1);
+    while (trackedDates.has(dateKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }, [trackedDates]);
 
-  const trackedToday = trackedDates.has(new Date().toDateString());
-  const onMealToggle = (mealIndex, checked) =>
-    setCompletedMeals(v => ({ ...v, [`${selectedDay}-${mealIndex}`]: checked }));
+  const trackedToday = trackedDates.has(todayKey());
+  const activeDayKey = activeDay ? dateKey(activeDay.date) : '';
+  const onMealToggle = useCallback((dayKey, mealIndex, checked) =>
+    setCompletedMeals(v => ({ ...v, [`${dayKey}-${mealIndex}`]: checked })), []);
 
-  const todayCompliance = progress[0]?.compliancePercent || 0;
+  const todayEntry = progress.find(p => dateKey(p.date) === todayKey());
+  const todayCompliance = todayEntry?.compliancePercent || 0;
   const latestWeight = progress.find(p => p.weightKg)?.weightKg;
 
   const activeDay = plan?.days?.[selectedDay];
-  const groceryItems = [...new Map((plan?.days || []).flatMap(day =>
-    (day.meals || []).flatMap(meal => (meal.items || []).map(item => [String(item.name || '').toLowerCase(), String(item.name || '').trim()]))
-  ).filter(([key, value]) => key && value)).values()].sort((a, b) => a.localeCompare(b));
-  const activeMembership = membership && ['trial', 'active'].includes(membership.status) && membership.expiresAt && new Date(membership.expiresAt) >= new Date();
+  const groceryItems = useMemo(() => {
+    const map = new Map();
+    (plan?.days || []).forEach(day => (day.meals || []).forEach(meal => (meal.items || []).forEach(item => {
+      const key = String(item.name || '').trim().toLowerCase();
+      if (!key) return;
+      const prev = map.get(key) || { name: String(item.name).trim(), count: 0 };
+      prev.count += 1;
+      map.set(key, prev);
+    })));
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [plan]);
+
+  const activeMembership = useMemo(() => {
+    if (!membership) return false;
+    if (!['trial', 'active'].includes(membership.status)) return false;
+    if (membership.expiresAt) return new Date(membership.expiresAt) >= new Date();
+    return true;
+  }, [membership]);
   const pendingReview = plan && ['pending_review', 'pending_nutritionist_review', 'pending_dietitian_review'].includes(plan.status);
   const planLocked = plan && (plan.locked || (plan.days && plan.days.length === 0 && pendingReview));
 
@@ -384,7 +508,10 @@ export default function DietCare() {
         @media(max-width:700px){#dc-overview{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
         @media(max-width:560px){.dc-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px}.dc-feature-grid{grid-template-columns:1fr}.dc-card{padding:17px!important}.dc-workspace>section{border-radius:18px!important}.dc-hero-title{letter-spacing:-.8px}}
         @media(max-width:420px){#dc-overview{grid-template-columns:1fr!important}}
-        @media print{.dc-nav,.dc-no-print,button{display:none!important}.dc-shell{display:block}body{background:#fff!important}}
+        @keyframes dc-skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.dc-workspace :focus-visible{outline:3px solid rgba(52,133,86,.35);outline-offset:2px;border-radius:8px}
+@media(prefers-reduced-motion:reduce){.dc-workspace *{transition:none!important;animation:none!important}}
+@media print{.dc-nav,.dc-no-print,button{display:none!important}.dc-shell{display:block}body{background:#fff!important}.dc-print{page-break-inside:avoid}}
       `}</style>
       <div style={S.container}>
         <header style={S.hero}>
@@ -421,7 +548,8 @@ export default function DietCare() {
               ['progress','↗','My Progress','dc-progress'],
               ['profile','♡','Health Profile','dc-health-profile'],
               ['membership','♛','Membership','dc-membership'],
-              ['support','?','Support','dc-support']
+               ['support','?','Support','dc-support'],
+              ...(adminMode ? [['admin','⚖','Review queue','dc-admin']] : [])
             ].map(([key,icon,label,target]) => (
               <a key={key} href={`#${target}`} className={activeTab===key?'active':''} onClick={()=>setActiveTab(key)}>
                 <span aria-hidden="true" style={{width:20,textAlign:'center',fontSize:16}}>{icon}</span>{label}
@@ -432,20 +560,38 @@ export default function DietCare() {
           </aside>
           <div className="dc-workspace">
 
+                {loadError && (
+          <div role="alert" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#fee2e2', color: '#991b1b', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span>{loadError}</span>
+            <button style={{ ...S.button, ...S.secondary, padding: '8px 14px' }} onClick={load}>Retry</button>
+          </div>
+        )}
         {message && (
-          <div role="status" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#e8f5ec', color: '#185d38' }}>{message}</div>
+          <div role="status" aria-live="polite" style={{ marginTop: 18, padding: 14, borderRadius: 12, background: '#e8f5ec', color: '#185d38' }}>{message}</div>
         )}
 
-	{plan && plan.days?.length > 0 && !pendingReview && (
+	        {initialLoading && (
+          <section style={{ ...S.card, marginTop: 24 }}>
+            <Skeleton w="30%" h={18} />
+            <div style={{ marginTop: 14 }}><Skeleton w="60%" h={28} /></div>
+            <div style={{ marginTop: 14 }}><Skeleton w="100%" h={90} /></div>
+            <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
+              {[0,1,2,3].map(i => <Skeleton key={i} h={70} />)}
+            </div>
+          </section>
+        )}
+
+	{!initialLoading && plan && plan.days?.length > 0 && !pendingReview && (
   <div style={{ marginTop: 20 }}>
-    <TodayCard
+        <TodayCard
       plan={plan}
       selectedDay={selectedDay}
       completedMeals={completedMeals}
       waterLitres={waterLitres}
       streak={streak}
       trackedToday={trackedToday}
-      onMealToggle={onMealToggle}
+      activeDayKey={activeDayKey}
+      onMealToggle={(mealIndex, checked) => onMealToggle(activeDayKey, mealIndex, checked)}
       onWaterChange={setWaterLitres}
       onSaveDay={markDay}
       saving={savingCheckin}
@@ -473,7 +619,8 @@ export default function DietCare() {
             <p style={S.muted}>
               {membership ? `${membership.plan?.toUpperCase() || ''} • ${membership.status || ''}${membership.expiresAt ? ` • expires ${fmtDate(membership.expiresAt)}` : ''}` : 'Start your nutrition journey with DietCare.'}
             </p>
-            {!activeMembership && <button style={{ ...S.button, ...S.primary }} onClick={beginTrial} disabled={loading}>Start free 3-day trial</button>}
+             {!activeMembership && !trialUsed && <button style={{ ...S.button, ...S.primary }} onClick={beginTrial} disabled={loading}>{loading ? 'Starting…' : 'Start free 3-day trial'}</button>}
+            {!activeMembership && trialUsed && <span style={{ ...S.muted }}>Trial already used. Choose a plan below.</span>}
           </div>
 
           <div className="dc-card-hover" style={S.card}>
@@ -501,10 +648,36 @@ export default function DietCare() {
             <div className="dc-feature"><div className="dc-feature-icon">🛡️</div><b>Safety screening first</b><p style={S.muted}>Some conditions require professional review or may not be suitable for automated planning.</p></div>
           </div>
           <button style={{...S.button,...S.primary}} onClick={()=>setShowWizard(true)}> {plan ? 'Update health & food profile' : 'Start my meal plan'} </button>
-          {!activeMembership && <button style={{...S.button,...S.secondary,marginLeft:8}} onClick={beginTrial} disabled={loading}>Activate free 3-day trial</button>}
+           {!activeMembership && !trialUsed && <button style={{...S.button,...S.secondary,marginLeft:8}} onClick={beginTrial} disabled={loading}>Activate free 3-day trial</button>}
         </section>
 
-        {showWizard && (
+	        {safetyResult && (
+          <section style={{ ...S.card, marginTop: 24 }}>
+            <div className="dc-section-kicker">Safety screening</div>
+            <h2 style={{ margin: '8px 0' }}>Safety check result</h2>
+            {safetyResult.safety?.blocked ? (
+              <div style={{ padding: 14, background: '#fee2e2', borderRadius: 12, color: '#991b1b' }}>
+                <b>Automated planning is not suitable for this profile.</b>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                  {(safetyResult.safety?.reasons || []).map((r, i) => <li key={i}>{r}</li>)}
+                </ul>
+              </div>
+            ) : (safetyResult.safety?.warnings || []).length > 0 ? (
+              <div style={{ padding: 14, background: '#fef3c7', borderRadius: 12, color: '#92400e' }}>
+                <b>Warnings:</b>
+                <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+                  {safetyResult.safety.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                </ul>
+              </div>
+            ) : (
+              <div style={{ padding: 14, background: '#dcfce7', borderRadius: 12, color: '#166534' }}>
+                <b>Passed.</b> Your profile is suitable for automated meal planning.
+              </div>
+            )}
+          </section>
+        )}
+
+         {showWizard && (
           <OnboardingWizard
             profile={profile}
             onUpdate={update}
@@ -517,13 +690,24 @@ export default function DietCare() {
         <section id="dc-membership" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
           <h2 style={{ marginTop: 0 }}>Membership & payment</h2>
           <p style={S.muted}>{membership ? `${membership.plan?.toUpperCase() || ''} • ${membership.status || ''} • ${membership.expiresAt ? `expires ${fmtDate(membership.expiresAt)}` : ''}` : 'Start with a free 3-day trial.'}</p>
+                    {membership && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 12, marginBottom: 16, padding: 16, background: '#f0fdf4', borderRadius: 14, border: '1px solid #d8f0df' }}>
+              <div><div style={{ fontSize: 11, color: '#47765a', fontWeight: 800 }}>CURRENT PLAN</div><b style={{ fontSize: 16 }}>{membership.plan ? membership.plan.toUpperCase() : '—'}</b></div>
+              <div><div style={{ fontSize: 11, color: '#47765a', fontWeight: 800 }}>STATUS</div><StatusChip status={membership.status} /></div>
+              <div><div style={{ fontSize: 11, color: '#47765a', fontWeight: 800 }}>EXPIRES</div><b>{membership.expiresAt ? fmtDate(membership.expiresAt) : '—'}</b></div>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
-            {[['monthly', 199], ['quarterly', 499], ['yearly', 1499]].map(([p, a]) => (
-              <button key={p} disabled={loading} onClick={() => subscribe(p)} style={{ ...S.button, ...S.secondary, display: 'flex', flexDirection: 'column', gap: 4, padding: 16 }}>
-                <div style={{ fontSize: 11, textTransform: 'uppercase', opacity: .7 }}>{p[0].toUpperCase() + p.slice(1)}</div>
-                <div style={{ fontSize: 22, fontWeight: 800 }}>{money(a)}</div>
-              </button>
-            ))}
+            {[['monthly', 199, ''], ['quarterly', 499, 'Save 16%'], ['yearly', 1499, 'Best value']].map(([p, a, badge]) => {
+              const isCurrent = membership?.plan === p && activeMembership;
+              return (
+                <button key={p} disabled={loading || isCurrent} onClick={() => subscribe(p)} style={{ ...S.button, ...S.secondary, display: 'flex', flexDirection: 'column', gap: 4, padding: 16, position: 'relative', opacity: isCurrent ? .7 : 1 }}>
+                  {badge && <span style={{ position: 'absolute', top: -9, right: 10, background: '#16764a', color: '#fff', fontSize: 10, fontWeight: 800, padding: '3px 8px', borderRadius: 999 }}>{badge}</span>}
+                  <div style={{ fontSize: 11, textTransform: 'uppercase', opacity: .7 }}>{isCurrent ? 'Current plan' : p[0].toUpperCase() + p.slice(1)}</div>
+                  <div style={{ fontSize: 22, fontWeight: 800 }}>{money(a)}</div>
+                </button>
+              );
+            })}
           </div>
           <div style={{ marginTop: 16, padding: 14, background: '#f8fafc', borderRadius: 10, fontSize: 13 }}>
             <b>Payment safety</b>
@@ -572,7 +756,7 @@ export default function DietCare() {
                 <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 10, marginBottom: 16 }}>
                   {plan.days.map((d, i) => {
                     const isToday = new Date(d.date).toDateString() === new Date().toDateString();
-                    const done = trackedDates.has(new Date(d.date).toDateString());
+                    const done = trackedDates.has(dateKey(d.date));
                     return (
                       <button key={i} onClick={() => setSelectedDay(i)}
                         style={{
@@ -612,12 +796,12 @@ export default function DietCare() {
                     </div>
                     <div style={{ display: 'grid', gap: 14 }}>
                       {(activeDay.meals || []).map((m, i) => (
-                        <div key={i} className={completedMeals[`${selectedDay}-${i}`] ? 'dc-meal-done' : ''} style={{ padding: 18, border: '1px solid #e2e8f0', borderRadius: 16, background: '#fff' }}>
+                         <div key={i} className={completedMeals[`${activeDayKey}-${i}`] ? 'dc-meal-done' : ''} style={{ padding: 18, border: '1px solid #e2e8f0', borderRadius: 16, background: '#fff' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                               <span style={{ fontSize: 20 }}>{MEAL_ICON[m.mealType] || '🍽️'}</span>
                               <b style={{ textTransform: 'uppercase', fontSize: 12, color: '#0f766e', letterSpacing: 1 }}>
-                                {m.mealType?.replace('_', ' ')}
+                                {String(m.mealType || '').replace(/_/g, ' ')}
                               </b>
                             </div>
                             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -629,10 +813,10 @@ export default function DietCare() {
                               </button>
                             </div>
                           </div>
-                          <label className="dc-meal-check" style={{ margin: '2px 0 12px' }}>
-                            <input type="checkbox" checked={Boolean(completedMeals[`${selectedDay}-${i}`])}
-                              onChange={e => setCompletedMeals(v => ({ ...v, [`${selectedDay}-${i}`]: e.target.checked }))} />
-                            {completedMeals[`${selectedDay}-${i}`] ? 'Meal completed' : 'Mark this meal as completed'}
+                            <label className="dc-meal-check" style={{ margin: '2px 0 12px' }}>
+                            <input type="checkbox" checked={Boolean(completedMeals[`${activeDayKey}-${i}`])}
+                              onChange={e => onMealToggle(activeDayKey, i, e.target.checked)} />
+                            {completedMeals[`${activeDayKey}-${i}`] ? 'Meal completed' : 'Mark this meal as completed'}
                           </label>
                           <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>{m.title}</div>
                           <div style={{ fontSize: 13, color: '#475569', marginBottom: 10, lineHeight: 1.6 }}>
@@ -672,11 +856,11 @@ export default function DietCare() {
           </section>
         )}
 
-        {!plan && <section id="dc-plan" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+        {!plan && <section id="dc-plan-empty" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
           <h2 style={{marginTop:0}}>Your Meal Planner</h2><p style={S.muted}>Your personalised meal calendar will appear here after you complete the AI Meal Plan setup.</p>
           <button style={{...S.button,...S.primary}} onClick={()=>setShowWizard(true)}>Create my meal plan</button>
         </section>}
-        {(!plan || groceryItems.length === 0) && <section id="dc-grocery" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+        {(!plan || groceryItems.length === 0) && <section id="dc-grocery-empty" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
           <h2 style={{marginTop:0}}>Smart Grocery List</h2><p style={S.muted}>Your ingredient checklist will be created from your active meal plan.</p>
         </section>}
 
@@ -722,12 +906,17 @@ export default function DietCare() {
             <input value={foodQuery} onChange={e => setFoodQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') searchFoods(); }} placeholder="Search food, local name or tag" style={{ ...S.input, flex: 1, minWidth: 220, marginTop: 0 }} />
             <button onClick={searchFoods} disabled={foodSearchLoading} style={{ ...S.button, ...S.secondary }}>{foodSearchLoading ? 'Searching…' : 'Search'}</button>
           </div>
+                    {foodQuery.trim() && !foodSearchLoading && foods.length === 0 && (
+            <div style={{ marginTop: 12 }}>
+              <EmptyState icon="🔎" title={`No foods found for "${foodQuery.trim()}"`} desc="Try a local name, a shorter keyword, or a tag like 'high protein'." />
+            </div>
+          )}
           {foods.length > 0 && (
             <div style={{ display: 'grid', gap: 8, marginTop: 12 }}>
               {foods.map(f => (
                 <div key={f._id} style={{ padding: 12, border: '1px solid #e5e7eb', borderRadius: 10 }}>
                   <b>{f.name}</b>
-                  <div style={{ fontSize: 12, color: '#555' }}>{f.servingSize} • {f.nutrition?.calories || 0} kcal • {f.nutrition?.proteinG || 0}g protein</div>
+                  <div style={{ fontSize: 12, color: '#555' }}>{f.servingSize || '—'} • {f.nutrition?.calories || 0} kcal • {f.nutrition?.proteinG || 0}g protein</div>
                 </div>
               ))}
             </div>
@@ -743,9 +932,10 @@ export default function DietCare() {
                 <button style={{ ...S.button, ...S.primary }} onClick={() => window.print()}>Print plan / list</button>
               </div>
             </div>
-            {showGroceryList && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 9, marginTop: 12 }}>
-              {groceryItems.map(item => <label key={item} style={{ display: 'flex', gap: 9, alignItems: 'center', padding: 10, border: '1px solid #e5eee8', borderRadius: 10, fontSize: 13 }}>
-                <input type="checkbox" /> {item}
+              {showGroceryList && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 9, marginTop: 12 }}>
+              {groceryItems.map((item, i) => <label key={`${item.name}-${i}`} style={{ display: 'flex', gap: 9, alignItems: 'center', padding: 10, border: '1px solid #e5eee8', borderRadius: 10, fontSize: 13 }}>
+                <input type="checkbox" /> {item.name}
+                {item.count > 1 && <span style={{ marginLeft: 'auto', fontSize: 11, color: '#64748b', background: '#f1f5f9', borderRadius: 999, padding: '2px 8px' }}>×{item.count}</span>}
               </label>)}
             </div>}
           </section>
@@ -773,7 +963,7 @@ export default function DietCare() {
             <h2 style={{ marginTop: 0 }}>Rating & feedback</h2>
             <div style={{ display: 'flex', gap: 6, margin: '10px 0' }}>
               {[1, 2, 3, 4, 5].map(n => (
-                <button key={n} type="button" onClick={() => setRating(n)}
+                <button key={n} type="button" aria-label={`Rate ${n} out of 5`} onClick={() => setRating(n)}
                   style={{ border: 0, borderRadius: 8, padding: '8px 14px', cursor: 'pointer', fontSize: 14, fontWeight: 700, background: n <= rating ? '#fbbf24' : '#f3f4f6', color: n <= rating ? '#78350f' : '#64748b' }}>
                   {n} ★
                 </button>
@@ -812,11 +1002,14 @@ export default function DietCare() {
           )}
         </section>
 
-        {progress.length > 0 && (
-          <section id="dc-progress" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
-            <h2 style={{ marginTop: 0 }}>Your progress & consistency</h2>
-            <ProgressChart data={progress} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginTop: 16 }}>
+                <section id="dc-progress" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+          <h2 style={{ marginTop: 0 }}>Your progress & consistency</h2>
+          {progress.length === 0 ? (
+            <EmptyState icon="📈" title="No check-ins yet" desc="Save your first daily check-in from the meal planner to start your trend." />
+          ) : (
+            <>
+              <ProgressChart data={progress} />
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 10, marginTop: 16 }}>
               {progress.slice(0, 7).map(x => (
                 <div key={x._id} style={{ padding: 12, background: '#f8fafc', borderRadius: 10 }}>
                   <b>{fmtDate(x.date)}</b>
@@ -825,19 +1018,27 @@ export default function DietCare() {
                 </div>
               ))}
             </div>
-          </section>
-        )}
+            </>
+          )}
+        </section>
 
-        {adminMode && (
-          <section style={{ ...S.card, marginTop: 24 }}>
+                {adminMode && (
+          <section id="dc-admin" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>DietCare review queue</h2>
               <button onClick={loadReviews} style={{ ...S.button, ...S.secondary }}>Refresh</button>
             </div>
-            {reviews.length === 0 ? <p style={S.muted}>No pending plans loaded. Click Refresh.</p> : reviews.map(r => (
+                        {reviewsLoading ? <Skeleton h={80} /> : reviews.length === 0 ? <p style={S.muted}>No pending plans loaded. Click Refresh.</p> : reviews.map(r => (
               <div key={r._id} style={{ padding: 14, borderTop: '1px solid #eee' }}>
-                <b>{r._id}</b>
-                <div style={{ fontSize: 13, color: '#555', marginTop: 4 }}>Risk: {r.riskLevel} • {(r.profileSnapshot?.conditions || []).join(', ') || 'General'}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                  <b>Plan {String(r._id).slice(-6)}</b>
+                  <StatusChip status={r.status} />
+                </div>
+                <div style={{ fontSize: 13, color: '#555', marginTop: 4 }}>
+                  {r.profileSnapshot?.age ? `${r.profileSnapshot.age}y · ` : ''}
+                  {r.profileSnapshot?.sex || '—'} · Risk: {r.riskLevel || '—'} · {(r.profileSnapshot?.conditions || []).join(', ') || 'General'}
+                </div>
+                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Created {fmtDate(r.createdAt)}</div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                   <button onClick={() => review(r._id, 'approved')} style={{ ...S.button, ...S.primary, padding: '8px 14px', fontSize: 13 }}>Approve</button>
                   <button onClick={() => review(r._id, 'rejected')} style={{ ...S.button, ...S.danger, padding: '8px 14px', fontSize: 13 }}>Reject</button>
@@ -847,12 +1048,42 @@ export default function DietCare() {
           </section>
         )}
 
-        <section id="dc-account" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
+                <section id="dc-account" style={{...S.card,marginTop:24,scrollMarginTop:18}}>
           <h2 style={{marginTop:0}}>Settings &amp; Privacy</h2>
-          <p style={S.muted}>Review your saved health information and account preferences. Privacy controls should be connected to the account settings service before offering data deletion or consent changes here.</p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12, marginTop: 12 }}>
+            <div style={{ padding: 16, border: '1px solid #e5eee8', borderRadius: 14 }}>
+              <b>Account</b>
+              <p style={S.muted}>{user?.name || '—'}<br/>{user?.email || '—'}</p>
+              <button style={{ ...S.button, ...S.secondary, padding: '8px 14px' }} onClick={() => { localStorage.removeItem('user'); localStorage.removeItem('token'); window.location.href = '/login'; }}>Log out</button>
+            </div>
+            <div style={{ padding: 16, border: '1px solid #e5eee8', borderRadius: 14 }}>
+              <b>Data &amp; consent</b>
+              <p style={S.muted}>Data export and deletion are handled by the account settings service. Contact support for requests.</p>
+              <a href="#dc-support" style={{ ...S.button, ...S.secondary, padding: '8px 14px', textDecoration: 'none', display: 'inline-block' }}>Contact support</a>
+            </div>
+          </div>
         </section>
+	        {mealChangeModal && (
+          <div role="dialog" aria-modal="true" aria-label="Change meal" style={{ position: 'fixed', inset: 0, background: 'rgba(15,32,24,.45)', display: 'grid', placeItems: 'center', zIndex: 100, padding: 16 }}>
+            <div style={{ background: '#fff', borderRadius: 18, padding: 22, maxWidth: 420, width: '100%', boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
+              <h3 style={{ margin: '0 0 12px' }}>Why change this meal?</h3>
+              <select value={mealChangeModal.reason} onChange={e => setMealChangeModal(v => ({ ...v, reason: e.target.value }))} style={S.input}>
+                <option value="too_expensive">Too expensive</option>
+                <option value="dislike">I don't like it</option>
+                <option value="too_hard_to_cook">Too hard to cook</option>
+                <option value="ingredient_unavailable">Ingredient unavailable</option>
+                <option value="other">Other</option>
+              </select>
+              <textarea value={mealChangeModal.note} onChange={e => setMealChangeModal(v => ({ ...v, note: e.target.value }))} placeholder="Optional note" style={{ ...S.input, minHeight: 70 }} />
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
+                <button style={{ ...S.button, ...S.secondary }} onClick={() => setMealChangeModal(null)}>Cancel</button>
+                <button style={{ ...S.button, ...S.primary }} onClick={confirmChangeMeal}>Replace meal</button>
+              </div>
+            </div>
+          </div>
+        )}
         <footer style={{ textAlign: 'center', color: '#829087', fontSize: 12, padding: '30px 10px' }}>
-          DietCare by HospitalHub · Nutrition support for healthier everyday living
+        DietCare by HospitalHub · Nutrition support for healthier everyday living
         </footer>
           </div>
         </div>
