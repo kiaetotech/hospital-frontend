@@ -447,35 +447,36 @@ export default function DietCare() {
   }, [trackedDates]);
 
   const trackedToday = trackedDates.has(todayKey());
-  const activeDayKey = activeDay ? dateKey(activeDay.date) : '';
-  const onMealToggle = useCallback((dayKey, mealIndex, checked) =>
-    setCompletedMeals(v => ({ ...v, [`${dayKey}-${mealIndex}`]: checked })), []);
+const activeDay = plan?.days?.[selectedDay];                      // ✅ moved up
+const activeDayKey = activeDay ? dateKey(activeDay.date) : '';    // ✅ now safe
+const onMealToggle = useCallback((dayKey, mealIndex, checked) =>
+  setCompletedMeals(v => ({ ...v, [`${dayKey}-${mealIndex}`]: checked })), []);
 
-  const todayEntry = progress.find(p => dateKey(p.date) === todayKey());
-  const todayCompliance = todayEntry?.compliancePercent || 0;
-  const latestWeight = progress.find(p => p.weightKg)?.weightKg;
+const todayEntry = progress.find(p => dateKey(p.date) === todayKey());
+const todayCompliance = todayEntry?.compliancePercent || 0;
+const latestWeight = progress.find(p => p.weightKg)?.weightKg;
 
-  const activeDay = plan?.days?.[selectedDay];
-  const groceryItems = useMemo(() => {
-    const map = new Map();
-    (plan?.days || []).forEach(day => (day.meals || []).forEach(meal => (meal.items || []).forEach(item => {
-      const key = String(item.name || '').trim().toLowerCase();
-      if (!key) return;
-      const prev = map.get(key) || { name: String(item.name).trim(), count: 0 };
-      prev.count += 1;
-      map.set(key, prev);
-    })));
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
-  }, [plan]);
+const groceryItems = useMemo(() => {
+  const map = new Map();
+  (plan?.days || []).forEach(day => (day.meals || []).forEach(meal => (meal.items || []).forEach(item => {
+    const key = String(item.name || '').trim().toLowerCase();
+    if (!key) return;
+    const prev = map.get(key) || { name: String(item.name).trim(), count: 0 };
+    prev.count += 1;
+    map.set(key, prev);
+  })));
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+}, [plan]);
 
-  const activeMembership = useMemo(() => {
-    if (!membership) return false;
-    if (!['trial', 'active'].includes(membership.status)) return false;
-    if (membership.expiresAt) return new Date(membership.expiresAt) >= new Date();
-    return true;
-  }, [membership]);
-  const pendingReview = plan && ['pending_review', 'pending_nutritionist_review', 'pending_dietitian_review'].includes(plan.status);
-  const planLocked = plan && (plan.locked || (plan.days && plan.days.length === 0 && pendingReview));
+const activeMembership = useMemo(() => {
+  if (!membership) return false;
+  if (!['trial', 'active'].includes(membership.status)) return false;
+  if (membership.expiresAt) return new Date(membership.expiresAt) >= new Date();
+  return true;
+}, [membership]);
+
+const pendingReview = plan && ['pending_review', 'pending_nutritionist_review', 'pending_dietitian_review'].includes(plan.status);
+const planLocked = plan && (plan.locked || (plan.days && plan.days.length === 0 && pendingReview));
 
   return (
     <main style={S.page}>
