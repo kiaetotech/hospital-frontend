@@ -253,6 +253,13 @@ export default function DietCare() {
     if (!plan?.days?.length) return;
     if (selectedDay >= plan.days.length) setSelectedDay(0);
   }, [plan, selectedDay]);
+
+useEffect(() => {
+  if (!plan?.days?.length) return;
+  const idx = plan.days.findIndex(d => dateKey(d.date) === todayKey());
+  setSelectedDay(idx >= 0 ? idx : 0);
+}, [plan?._id]);
+
   useEffect(() => {
     const onVis = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVis);
