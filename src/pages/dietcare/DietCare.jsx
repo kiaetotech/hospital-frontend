@@ -217,8 +217,8 @@ export default function DietCare() {
       entries.forEach(e => { if (e.isIntersecting) setActiveTab(e.target.id.replace('dc-','')); });
     }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
     ids.forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
-    return () => obs.disconnect();
-  }, [plan, activeMembership]);
+      return () => obs.disconnect();
+}, [plan]);
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
