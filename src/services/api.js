@@ -572,7 +572,11 @@ export const getDietCareProgress = () => api.get('/dietcare/progress');
 export const getDietCareMembership = () => api.get('/dietcare/membership');
 export const createDietCareMembershipOrder = (plan) => api.post('/dietcare/membership/order', { plan });
 export const verifyDietCareMembership = (data) => api.post('/dietcare/membership/verify', data);
-export const getDietCarePlans = () => api.get('/dietcare/plans');
+export const getDietCarePlans = () => api.get('/dietcare/plans-public');
+export const getDietCareGroceryList = (planId) => api.get(`/dietcare/plans/${planId}/grocery-list`);
+export const getDietCarePlanOptions = (consultationId) => api.get(`/dietcare/consultations/${consultationId}/plan-options`);
+export const createDietCareProfessionalPlan = (consultationId, data) => api.post(`/dietcare/consultations/${consultationId}/plan`, data);
+export const updateDietCareProfessionalPlan = (consultationId, data) => api.put(`/dietcare/consultations/${consultationId}/plan`, data);
 
 const dietCareAdminConfig = () => ({
   headers: {
