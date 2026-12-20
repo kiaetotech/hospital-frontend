@@ -737,4 +737,27 @@ export const cancelDietCareConsultation = (id) =>
 export const rateDietCareConsultation = (id, data) =>
   api.post(`/dietcare/consultations/${id}/rating`, data);
 
+export const incidentsApi = {
+  report: (data) => api.post('/incidents', data),
+  my: () => api.get('/incidents/my'),
+  detail: (id) => api.get(`/incidents/${id}`),
+  adminQueue: (params) => api.get('/incidents/admin/queue', { params }),
+  adminStats: () => api.get('/incidents/admin/stats'),
+  repeatOffenders: () => api.get('/incidents/admin/repeat-offenders'),
+  investigate: (id, note) => api.put(`/incidents/${id}/investigate`, { note }),
+  resolve: (id, data) => api.put(`/incidents/${id}/resolve`, data),
+  dismiss: (id, notes) => api.put(`/incidents/${id}/dismiss`, { notes }),
+  escalate: (id, note) => api.put(`/incidents/${id}/escalate`, { note }),
+};
+
+export const sosApi = {
+  trigger: (data) => api.post('/sos', data),
+  my: () => api.get('/sos/my'),
+  detail: (id) => api.get(`/sos/${id}`),
+  adminFeed: (params) => api.get('/sos/admin/feed', { params }),
+  adminStats: () => api.get('/sos/admin/stats'),
+  acknowledge: (id) => api.put(`/sos/${id}/acknowledge`),
+  resolve: (id, data) => api.put(`/sos/${id}/resolve`, data),
+};
+
 export default api;
