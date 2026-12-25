@@ -139,6 +139,17 @@ const SECTIONS = [
       { label: 'SOS Alerts', path: '/admin/sos' },
     ],
   },
+  {
+    key: 'operations',
+    label: 'Operations',
+    icon: FaClipboardList,
+    items: [
+      { label: 'Verification Queue', path: '/admin/verification-queue' },
+      { label: 'Pending Refunds', path: '/admin/refunds/pending' },
+      { label: 'Bulk Settlement Pay', path: '/admin/settlements/bulk-pay' },
+      { label: 'Audit Log', path: '/admin/audit-log' },
+    ],
+  },
 ];
 
 const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {
