@@ -115,11 +115,11 @@ const TagCard = ({ tag, metrics, onClick }) => {
         <div style={{ fontWeight: 800, fontSize: 14 }}>{tag.label}</div>
        </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
         <Metric label="Providers"  value={number(metrics?.total)}    real={apiOk} />
         <Metric label="Bookings"   value={number(metrics?.bookings)} real={apiOk} />
         <Metric label="Revenue"    value={money(metrics?.revenue)}   real={apiOk} />
-        <Metric label="Conversion" value={`${metrics?.conversion || 0}%`} real={false} />
+        <Metric label="Conversion" value={`${metrics?.conversion || 0}%`} real={apiOk} />
       </div>
 
       <button
@@ -201,12 +201,12 @@ const Funnel = () => {
 // FINANCE PANEL
 // ============================================
 const FinancePanel = ({ kpis, navigate }) => {
-  const rows = [
-    { label: 'Gross Revenue',     value: kpis.gmv,         real: kpis.gmv > 0 },
-    { label: 'Commission',        value: kpis.commission,  real: kpis.commission > 0 },
+    const rows = [
+    { label: 'Gross Revenue',     value: kpis.gmv,         real: true },
+    { label: 'Commission',        value: kpis.commission,  real: true },
     { label: 'Refunds',           value: 0,                real: false },
-    { label: 'GST / Tax',         value: kpis.gst,         real: kpis.gst > 0 },
-    { label: 'Settlements',       value: kpis.settlements, real: kpis.settlements > 0 },
+    { label: 'GST / Tax',         value: kpis.gst,         real: true },
+    { label: 'Settlements',       value: kpis.settlements, real: true },
   ];
 
   return (
@@ -497,41 +497,98 @@ const CommandCenter = () => {
       usersTotal = res.data?.pagination?.totalUsers || 0;
     } catch {}
 
-    // ──────────── SETTLEMENTS PENDING ────────────
+       // ──────────── SETTLEMENTS PENDING (ALL TAGS) ────────────
     try {
       const res = await axios.get(
-        `${API_BASE}/api/ayurveda/settlements/admin/pending`,
+        `${API_BASE}/api/admin/settlements?status=pending`,
         cfg
       ).catch(() => ({ data: {} }));
-      const payouts = res.data?.data || [];
-      settlementsPending = payouts.reduce((sum, p) => sum + (p.amount || 0), 0);
+      const list = res.data?.data || [];
+      settlementsPending = list
+        .filter((x) => x.status === 'pending')
+        .reduce((sum, x) => sum + (x.amount || 0), 0);
     } catch (e) {
       console.warn('Settlements fetch failed:', e.message);
     }
 
-    // ──────────── COMPUTE TOTALS FROM AYURVEDA BOOKINGS ────────────
-    const paidBookings = ayurBookings.filter(b => b.paymentStatus === 'paid');
-    const totalRevenue = paidBookings.reduce((sum, b) => sum + (b.finalAmount || 0), 0);
-    const totalCommission = paidBookings.reduce((sum, b) => sum + (b.platformCommission || 0), 0);
-    const totalEarnings = paidBookings.reduce((sum, b) => sum + (b.providerEarning || 0), 0);
+    // ──────────── REVENUE (ALL TAGS) ────────────
+    let revenueSummary = null;
+    let revenueBreakdown = [];
+    try {
+      const res = await axios.get(`${API_BASE}/api/admin/revenue`, cfg).catch(() => ({ data: {} }));
+      revenueSummary = res.data?.data?.summary || null;
+      revenueBreakdown = res.data?.data?.breakdown || [];
+    } catch (e) {
+      console.warn('Revenue fetch failed:', e.message);
+    }
+
+    // ──────────── VERIFICATION QUEUE (ALL TAGS) ────────────
+    let verificationByTag = {};
+    let verificationTotal = 0;
+    try {
+      const res = await axios.get(`${API_BASE}/api/admin/verification-queue`, cfg).catch(() => ({ data: {} }));
+      verificationByTag = res.data?.byTag || {};
+      verificationTotal = res.data?.pagination?.total || 0;
+    } catch (e) {
+      console.warn('Verification queue fetch failed:', e.message);
+    }
+
+        // ──────────── COMPUTE TOTALS FROM AGGREGATE REVENUE ────────────
+    const totalRevenue = revenueSummary?.totalRevenue || 0;
+    const totalCommission = revenueSummary?.totalCommission || 0;
+    const totalEarnings = totalRevenue - totalCommission;
     const gstTotal = Math.round(totalCommission * 0.18);
+    const totalBookings = revenueSummary?.totalBookings || 0;
 
     // Providers total (all tags)
     const totalProviders = Object.entries(metrics)
       .filter(([k]) => k !== 'dietcare')
       .reduce((sum, [, m]) => sum + (m.total || 0), 0);
 
-    // Total bookings (all tags)
-    const totalBookings = Object.values(metrics).reduce((sum, m) => sum + (m.bookings || 0), 0);
+    // ──────────── MAP REVENUE BREAKDOWN TO 12 TAGS ────────────
+    const TAG_BOOKING_TYPES = {
+      hospitals:   ['admission', 'opd'],
+      ambulance:   ['ambulance', 'ambulance_emergency'],
+      doctor:      ['doctor_consultation', 'online_consult'],
+      diagnostics: ['labtest'],
+      ayurveda:    ['panchakarma_package', 'wellness_program', 'ayurveda_consultation'],
+      homeopathy:  ['homeopathy_consult', 'homeopathy_medicine', 'naturopathy_center'],
+      mental:      ['mentalhealth', 'mental_health'],
+      homecare:    ['caregiver'],
+      insurance:   ['insurance'],
+      loan:        ['loan'],
+      corporate:   ['corporate'],
+      dietcare:    ['dietcare'],
+    };
 
-    // ──────────── PENDING APPROVALS ────────────
+    const tagStats = (tagKey) => {
+      const types = TAG_BOOKING_TYPES[tagKey] || [];
+      const items = revenueBreakdown.filter((b) => types.includes(b._id));
+      const bookings = items.reduce((sum, b) => sum + (b.totalBookings || 0), 0);
+      const revenue = items.reduce((sum, b) => sum + (b.totalRevenue || 0), 0);
+      const conversion = totalBookings > 0 ? Number(((bookings / totalBookings) * 100).toFixed(1)) : 0;
+      return { bookings, revenue, conversion };
+    };
+
+    // Apply aggregate booking/revenue to each tag
+    Object.keys(TAG_BOOKING_TYPES).forEach((tagKey) => {
+      if (!metrics[tagKey]) {
+        metrics[tagKey] = { total: 0, bookings: 0, revenue: 0, conversion: 0, apiOk: true };
+      }
+      const s = tagStats(tagKey);
+      metrics[tagKey].bookings = s.bookings;
+      metrics[tagKey].revenue = s.revenue;
+      metrics[tagKey].conversion = s.conversion;
+    });
+
+        // ──────────── PENDING APPROVALS ────────────
     const pendingCounts = {
-      hospitals: 0,
-      doctor: metrics.doctor.total === 0 ? 0 : 0,
-      diagnostics: 0,
-      homecare: 0,
-      lenders: lenderStats.lenders?.pending || 0,
-      dietcare: 0,
+      hospitals: verificationByTag.hospital || 0,
+      doctor: verificationByTag.online_doctor || 0,
+      diagnostics: verificationByTag.lab || 0,
+      homecare: verificationByTag.caregiver || 0,
+      lenders: verificationByTag.lender || lenderStats.lenders?.pending || 0,
+      dietcare: verificationByTag.dietcare || 0,
     };
 
     // ──────────── SET STATE ────────────
@@ -561,11 +618,11 @@ const CommandCenter = () => {
     { key: 'bookings',  label: 'Bookings',         value: number(kpis.bookings),  sub: 'All tags',              color: '#059669', real: true },
   ]), [kpis]);
 
-  const kpiRow2 = useMemo(() => ([
-    { key: 'revenue',     label: 'Gross Revenue',       value: money(kpis.gmv),         sub: 'Paid bookings',   color: '#dc2626', real: kpis.gmv > 0 },
-    { key: 'commission',  label: 'Platform Commission', value: money(kpis.commission),  sub: 'From rules',      color: '#8b5cf6', real: kpis.commission > 0 },
-    { key: 'earnings',    label: 'Provider Earnings',   value: money(kpis.earnings),    sub: 'Pre-settlement',  color: '#10b981', real: kpis.earnings > 0 },
-    { key: 'settlements', label: 'Settlements Pending', value: money(kpis.settlements), sub: 'Awaiting payout', color: '#f59e0b', real: kpis.settlements > 0 },
+    const kpiRow2 = useMemo(() => ([
+    { key: 'revenue',     label: 'Gross Revenue',       value: money(kpis.gmv),         sub: 'Paid bookings',   color: '#dc2626', real: true },
+    { key: 'commission',  label: 'Platform Commission', value: money(kpis.commission),  sub: 'From rules',      color: '#8b5cf6', real: true },
+    { key: 'earnings',    label: 'Provider Earnings',   value: money(kpis.earnings),    sub: 'Pre-settlement',  color: '#10b981', real: true },
+    { key: 'settlements', label: 'Settlements Pending', value: money(kpis.settlements), sub: 'Awaiting payout', color: '#f59e0b', real: true },
   ]), [kpis]);
 
   return (
