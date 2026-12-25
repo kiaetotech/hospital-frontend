@@ -92,11 +92,15 @@ const SECTIONS = [
     key: 'operations',
     label: 'Operations',
     icon: FaClipboardList,
-    items: [
+        items: [
       { label: 'Bookings', path: '/admin/bookings', disabled: true },
       { label: 'Complaints', path: '/admin/complaints', disabled: true },
       { label: 'Reviews', path: '/admin/reviews', disabled: true },
       { label: 'Cancellations', path: '/admin/cancellations', disabled: true },
+      { label: 'Verification Queue', path: '/admin/verification-queue' },
+      { label: 'Pending Refunds', path: '/admin/refunds/pending' },
+      { label: 'Bulk Settlement Pay', path: '/admin/settlements/bulk-pay' },
+      { label: 'Audit Log', path: '/admin/audit-log' },
     ],
   },
   {
@@ -137,17 +141,6 @@ const SECTIONS = [
     items: [
       { label: 'Incidents', path: '/admin/incidents' },
       { label: 'SOS Alerts', path: '/admin/sos' },
-    ],
-  },
-  {
-    key: 'operations',
-    label: 'Operations',
-    icon: FaClipboardList,
-    items: [
-      { label: 'Verification Queue', path: '/admin/verification-queue' },
-      { label: 'Pending Refunds', path: '/admin/refunds/pending' },
-      { label: 'Bulk Settlement Pay', path: '/admin/settlements/bulk-pay' },
-      { label: 'Audit Log', path: '/admin/audit-log' },
     ],
   },
 ];
