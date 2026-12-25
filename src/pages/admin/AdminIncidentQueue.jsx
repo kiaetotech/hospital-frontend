@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
+import AdminLayout from '../../layouts/AdminLayout';
 
 const AdminIncidentQueue = () => {
   const [incidents, setIncidents] = useState([]);
@@ -47,8 +48,9 @@ const AdminIncidentQueue = () => {
     } catch (e) { alert('Failed'); }
   };
 
-  return (
-    <div style={{ padding: '20px' }}>
+    return (
+    <AdminLayout>
+      <div style={{ padding: '20px' }}>
       <h1>🚨 Incident Queue</h1>
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
         <div style={{ padding: '12px', background: '#fee', borderRadius: '8px' }}>Open: {stats.open}</div>
@@ -119,7 +121,8 @@ const AdminIncidentQueue = () => {
           </tbody>
         </table>
       )}
-    </div>
+      </div>
+    </AdminLayout>
   );
 };
 

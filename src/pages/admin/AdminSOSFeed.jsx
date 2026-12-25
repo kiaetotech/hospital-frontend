@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
+import AdminLayout from '../../layouts/AdminLayout';
 
 const AdminSOSFeed = () => {
   const [alerts, setAlerts] = useState([]);
@@ -39,8 +40,9 @@ const AdminSOSFeed = () => {
     } catch (e) { alert('Failed'); }
   };
 
-  return (
-    <div style={{ padding: '20px' }}>
+    return (
+    <AdminLayout>
+      <div style={{ padding: '20px' }}>
       <h1>🆘 SOS Live Feed</h1>
       <div style={{ display: 'flex', gap: '12px', marginBottom: '20px' }}>
         <div style={{ padding: '12px', background: '#fee', borderRadius: '8px' }}>Active: {stats.active}</div>
@@ -79,7 +81,8 @@ const AdminSOSFeed = () => {
           </div>
         </div>
       ))}
-    </div>
+      </div>
+    </AdminLayout>
   );
 };
 

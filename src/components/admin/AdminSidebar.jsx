@@ -130,6 +130,15 @@ const SECTIONS = [
       { label: 'Bulk Upload', path: '/admin/upload' },
     ],
   },
+  {
+    key: 'trust-safety',
+    label: 'Trust & Safety',
+    icon: FaShieldAlt,
+    items: [
+      { label: 'Incidents', path: '/admin/incidents' },
+      { label: 'SOS Alerts', path: '/admin/sos' },
+    ],
+  },
 ];
 
 const AdminSidebar = ({ collapsed, onToggle, currentPath }) => {

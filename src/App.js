@@ -160,6 +160,8 @@ import AdminCaregivers from './pages/admin/AdminCaregivers';
 import AdminDiagnostics from './pages/admin/AdminDiagnostics';
 import AdminFinancing from './pages/admin/AdminFinancing';
 import AdminUsers from './pages/admin/AdminUsers';
+import AdminIncidentQueue from './pages/admin/AdminIncidentQueue';
+import AdminSOSFeed from './pages/admin/AdminSOSFeed';
 import AdminInsuranceClaims from './pages/admin/AdminInsuranceClaims';
 import InsuranceAdminPanel from './pages/admin/InsuranceAdminPanel';
 import AdminOnlineDoctor from './pages/admin/AdminOnlineDoctor';
@@ -471,6 +473,8 @@ function App() {
           <Route path="/admin/financing" element={<AdminFinancing />} />
 	  <Route path="/admin/dietcare" element={<AdminDietCare />} />
           <Route path="/admin/users" element={<AdminUsers />} />
+	  <Route path="/admin/incidents" element={<AdminIncidentQueue />} />
+	  <Route path="/admin/sos" element={<AdminSOSFeed />} />
           <Route path="/admin/insurance-claims" element={<AdminInsuranceClaims />} />
 	  <Route path="/admin/insurance" element={<InsuranceAdminPanel />} />
           <Route path="/admin/mentalhealth" element={<AdminMentalHealth />} />
