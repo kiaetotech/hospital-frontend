@@ -88,21 +88,21 @@ const SECTIONS = [
       { label: 'Audit Log', path: '/ai-control-center?view=audit' },
     ],
   },
-  {
+    {
     key: 'operations',
     label: 'Operations',
     icon: FaClipboardList,
-        items: [
-      { label: 'Bookings', path: '/admin/bookings', disabled: true },
-      { label: 'Complaints', path: '/admin/complaints', disabled: true },
-      { label: 'Reviews', path: '/admin/reviews', disabled: true },
-      { label: 'Cancellations', path: '/admin/cancellations', disabled: true },
+    items: [
+      { label: 'Bookings', path: '/admin/operations?tab=bookings' },
+      { label: 'Complaints', path: '/admin/operations?tab=complaints' },
+      { label: 'Reviews', path: '/admin/operations?tab=reviews' },
+      { label: 'Cancellations', path: '/admin/operations?tab=cancellations' },
       { label: 'Verification Queue', path: '/admin/verification-queue' },
       { label: 'Pending Refunds', path: '/admin/refunds/pending' },
       { label: 'Bulk Settlement Pay', path: '/admin/settlements/bulk-pay' },
       { label: 'Audit Log', path: '/admin/audit-log' },
     ],
-  },
+   },
   {
     key: 'marketplace',
     label: 'Marketplace',

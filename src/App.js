@@ -162,6 +162,7 @@ import AdminFinancing from './pages/admin/AdminFinancing';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminIncidentQueue from './pages/admin/AdminIncidentQueue';
 import AdminSOSFeed from './pages/admin/AdminSOSFeed';
+import AdminOperations from './pages/admin/AdminOperations';
 import AdminVerificationQueue from './pages/admin/AdminVerificationQueue';
 import AdminAuditLog from './pages/admin/AdminAuditLog';
 import AdminPendingRefunds from './pages/admin/AdminPendingRefunds';
@@ -479,6 +480,7 @@ function App() {
           <Route path="/admin/users" element={<AdminUsers />} />
 	  <Route path="/admin/incidents" element={<AdminIncidentQueue />} />
 	  <Route path="/admin/sos" element={<AdminSOSFeed />} />
+	  <Route path="/admin/operations" element={<AdminOperations />} />
 	  <Route path="/admin/verification-queue" element={<AdminVerificationQueue />} />
 	  <Route path="/admin/audit-log" element={<AdminAuditLog />} />
 	  <Route path="/admin/refunds/pending" element={<AdminPendingRefunds />} />
