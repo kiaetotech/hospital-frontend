@@ -34,7 +34,7 @@ const AdminLayout = ({ children, filters = null, onFiltersChange = null }) => {
       <AdminSidebar
         collapsed={sidebarCollapsed}
         onToggle={() => setSidebarCollapsed((v) => !v)}
-        currentPath={location.pathname}
+        currentPath={location.pathname + location.search}
       />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <AdminTopBar adminData={adminData} />
