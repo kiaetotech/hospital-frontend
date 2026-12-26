@@ -13,8 +13,7 @@ const TABS = [
 
 const AdminOperations = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'bookings';
-  const [tab, setTab] = useState(initialTab);
+  const tab = searchParams.get('tab') || 'bookings';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -89,8 +88,7 @@ const AdminOperations = () => {
   }, [tab, loadBookings, loadComplaints, loadReviews, loadCancellations]);
 
   // ─── Tab switch — update URL ───
-  const switchTab = (newTab) => {
-    setTab(newTab);
+    const switchTab = (newTab) => {
     setSearchParams({ tab: newTab });
   };
 
