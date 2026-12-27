@@ -67,8 +67,7 @@ export function FoodScanner() {
     finally { setBusy(false); }
   }
 
-  return <main className="dietcare-v2-page">
-    <header><h1>AI food scanner</h1><p>Identify foods, match them to the verified DietCare catalogue, correct portions and confirm the meal.</p></header>
+    return <div className="dietcare-v2-section">
     <form onSubmit={analyze}>
       <label>Meal photo <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setFile(event.target.files?.[0] || null)} /></label>
       <label>Meal type <select value={mealType} onChange={event => setMealType(event.target.value)}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option><option value="other">Other</option></select></label>
@@ -86,7 +85,7 @@ export function FoodScanner() {
       <button type="button" disabled={busy || !candidates.length} onClick={confirmAndSave}>Confirm and save meal</button>
     </section>}
     <small>Do not use photo estimates to make medical decisions. Nutrition totals are calculated from verified catalogue records only.</small>
-  </main>;
+ </div>;
 }
 
 // ===== NutritionCoach =====
@@ -126,14 +125,13 @@ export function NutritionCoach() {
     catch (err) { setError(err.response?.data?.message || 'Unable to archive conversation.'); }
   }
 
-  return <main className="dietcare-v2-page">
-    <header><h1>AI nutrition coach</h1><p>General nutrition education and healthy habit support. It does not diagnose or prescribe.</p></header>
+    return <div className="dietcare-v2-section">
     <section aria-live="polite">{items.length ? items.map((item, index) => <article key={`${item.role}-${index}`}><strong>{item.role === 'user' ? 'You' : 'DietCare Coach'}</strong><p>{item.text}</p></article>) : <p>Ask a question about balanced meals, food choices or healthy routines.</p>}</section>
     <form onSubmit={send}><label>Your question <textarea value={message} onChange={event => setMessage(event.target.value)} maxLength={2000} rows={4} placeholder="Ask a general nutrition question…" /></label><button disabled={busy || !message.trim()}>{busy ? 'Thinking…' : 'Send question'}</button></form>
     <button type="button" disabled={busy || !items.length} onClick={clearConversation}>Clear conversation</button>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     <small>For diagnosed conditions, pregnancy, kidney disease, medication questions, eating disorders or urgent symptoms, seek qualified professional care.</small>
-  </main>;
+  </div>;
 }
 
 // ===== VoiceMealLogger =====
@@ -142,7 +140,7 @@ export function VoiceMealLogger(){
  const Speech=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
  function listen(){if(!Speech){setStatus('Voice recognition is not supported by this browser.');return;}const rec=new Speech();rec.lang='en-IN';rec.interimResults=false;rec.onresult=e=>setText(e.results[0][0].transcript);rec.onerror=()=>setStatus('Microphone recognition failed.');rec.onend=()=>setStatus('Review the recognized text before saving.');rec.start();setStatus('Listening…');}
  async function save(){const name=text.trim();if(!name)return;try{await api.post('/dietcare/v2/food-logs',{mealType:'other',source:'voice',items:[{name,quantity:1,unit:'reported portion'}],userConfirmed:false});setStatus('Meal note saved. Add verified nutrition values to calculate nutrients.');setText('');}catch(e){setStatus(e.response?.data?.message||'Could not save meal note.');}}
- return <main className="dietcare-v2-page"><h1>Voice Meal Logging</h1><p>Speech is converted to a meal note; nutrition values are not guessed automatically.</p><button type="button" onClick={listen}>Start voice input</button><textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Recognized meal text or type it here"/><button type="button" onClick={save} disabled={!text.trim()}>Save meal note</button><p role="status">{status}</p></main>;
+  return <div className="dietcare-v2-section"><p>Speech is converted to a meal note; nutrition values are not guessed automatically.</p><button type="button" onClick={listen}>Start voice input</button><textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Recognized meal text or type it here"/><button type="button" onClick={save} disabled={!text.trim()}>Save meal note</button><p role="status">{status}</p></div>;
 }
 
 // ===== GroceryManager =====
@@ -174,13 +172,12 @@ export function GroceryManager() {
     finally { setBusy(false); }
   }
   async function removeList() { if (!active) return; try { await api.delete(`/dietcare/v2/grocery/${active._id}`); setActive(null); await load(); } catch (err) { setError(err.response?.data?.message || 'Unable to delete grocery list.'); } }
-  return <main className="dietcare-v2-page">
-    <header><h1>Smart grocery manager</h1><p>Create reusable shopping lists or import ingredients from your latest approved DietCare plan.</p></header>
+    return <div className="dietcare-v2-section">
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     <section><label>New list title <input value={title} onChange={event => setTitle(event.target.value)} maxLength={120}/></label><button type="button" disabled={busy || !title.trim()} onClick={create}>Create list</button><button type="button" disabled={busy} onClick={importLatestPlan}>Import approved meal-plan groceries</button></section>
     <section><h2>Your lists</h2>{lists.map(row => <button type="button" key={row._id} onClick={() => setActive(row)}>{row.title} · {(row.items || []).filter(x => x.checked).length}/{(row.items || []).length} checked</button>)}</section>
     {active && <section><h2>{active.title}</h2><label>Add item <input value={item} onChange={event => setItem(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); add(); } }} placeholder="Tomato, dal, milk…"/></label><button type="button" disabled={busy || !item.trim()} onClick={add}>Add item</button><ul>{(active.items || []).map((row, index) => <li key={`${row.name}-${index}`}><label><input type="checkbox" checked={!!row.checked} onChange={() => toggle(index)}/>{row.name} {row.quantity && `· ${row.quantity}`}</label></li>)}</ul><button type="button" onClick={removeList}>Delete list</button></section>}
-  </main>;
+  </div>;
 }
 
 // ===== ProgressInsights =====
@@ -201,8 +198,7 @@ export function ProgressInsights() {
     finally { setBusy(false); }
   }
   const verifiedDays = (data?.days || []).map(day => ({ date: day.date, calories: Math.round(day.verified?.calories || 0) }));
-  return <main className="dietcare-v2-page">
-    <header><h1>Progress insights</h1><p>Track logged meals and manually recorded measurements over time.</p></header>
+    return <div className="dietcare-v2-section">
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     {data && <><section><h2>Verified food diary totals</h2><p>Meals recorded: {data.loggedMeals}</p><dl>{Object.entries(data.verifiedNutritionTotals || data.totals || {}).map(([key, amount]) => <React.Fragment key={key}><dt>{key}</dt><dd>{Math.round(amount * 10) / 10}</dd></React.Fragment>)}</dl><h2>Estimated values (not clinically verified)</h2><dl>{Object.entries(data.estimatedNutritionTotals || data.estimatedTotals || {}).map(([key, amount]) => <React.Fragment key={key}><dt>{key}</dt><dd>{Math.round(amount * 10) / 10}</dd></React.Fragment>)}</dl></section>
       <section><h2>Daily verified calories</h2>{verifiedDays.length ? <div style={{ width: '100%', height: 260 }}><ResponsiveContainer><LineChart data={verifiedDays}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="date"/><YAxis/><Tooltip/><Line type="monotone" dataKey="calories" name="Verified calories"/></LineChart></ResponsiveContainer></div> : <p>No verified food totals have been recorded yet.</p>}</section>
@@ -210,7 +206,7 @@ export function ProgressInsights() {
     </>}
     <section><h2>Add a manual measurement</h2><form onSubmit={saveMetric}><label>Measurement <select value={metricType} onChange={event => setMetricType(event.target.value)}><option value="weight_kg">Weight (kg)</option><option value="steps">Steps</option><option value="sleep_minutes">Sleep (minutes)</option><option value="glucose_mg_dl">Glucose (mg/dL)</option><option value="heart_rate_bpm">Heart rate (bpm)</option><option value="activity_minutes">Activity (minutes)</option></select></label><label>Value <input type="number" min="0" step="any" value={value} onChange={event => setValue(event.target.value)} required/></label><button disabled={busy || value === ''}>{busy ? 'Saving…' : 'Save measurement'}</button></form></section>
     <small>Progress summaries are not a diagnosis or measure of treatment effectiveness. Manually entered values are not device-verified.</small>
-  </main>;
+  </div>;
 }
 
 // ===== FamilyProfiles =====
@@ -236,8 +232,7 @@ export function FamilyProfiles() {
     finally { setBusy(false); }
   }
   async function deactivate(id) { try { await api.delete(`/dietcare/v2/family/${id}`); await load(); } catch (err) { setError(err.response?.data?.message || 'Unable to deactivate profile.'); } }
-  return <main className="dietcare-v2-page">
-    <header><h1>Family nutrition profiles</h1><p>Manage adult family profiles with appropriate permission. Minor profiles are disabled until guardian-authority and child-consent workflows are legally reviewed.</p></header>
+    return <div className="dietcare-v2-section">
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
     <form onSubmit={add}>
       <label>Display name <input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={80} required/></label>
@@ -249,7 +244,7 @@ export function FamilyProfiles() {
       <button disabled={busy || !displayName.trim() || !dateOfBirth || !consent}>{busy ? 'Saving…' : 'Add adult profile'}</button>
     </form>
     <section><h2>Active profiles</h2>{rows.length ? rows.map(row => <article key={row._id}><strong>{row.displayName}</strong><p>{row.relationship} · {row.dietaryPreference}</p><p>Allergies: {(row.allergies || []).join(', ') || 'None recorded'}</p><button type="button" onClick={() => deactivate(row._id)}>Deactivate profile</button></article>) : <p>No family profiles added.</p>}</section>
-  </main>;
+  </div>;
 }
 
 // ===== CorporateEmployeeEnrollment =====
@@ -264,7 +259,7 @@ export function CorporateEmployeeEnrollment() {
     catch (err) { setError(err.response?.data?.message || 'Unable to enrol in this programme.'); }
     finally { setBusy(false); }
   }
-  return <main className="dietcare-v2-page"><h1>Join your company DietCare programme</h1><p>Enter the enrolment code provided by your employer. Your personal health information remains private.</p><form onSubmit={join}><label>Company enrolment code <input value={enrollmentCode} onChange={event => setEnrollmentCode(event.target.value.replace(/[^a-f0-9]/gi, '').slice(0, 12))} minLength={12} maxLength={12} required/></label><button disabled={busy || enrollmentCode.length !== 12}>{busy ? 'Joining…' : 'Join programme'}</button></form>{error && <p role="alert">{error}</p>}{result && <section><h2>Enrolment confirmed</h2><p>{result.organizationName} – {result.programName}</p><p>Status: {result.status}</p></section>}<small>Your employer receives aggregate enrolment counts only, not your individual food diary, glucose values, weight or consultation details.</small></main>;
+    return <div className="dietcare-v2-section"><p>Enter the enrolment code provided by your employer. Your personal health information remains private.</p><form onSubmit={join}><label>Company enrolment code <input value={enrollmentCode} onChange={event => setEnrollmentCode(event.target.value.replace(/[^a-f0-9]/gi, '').slice(0, 12))} minLength={12} maxLength={12} required/></label><button disabled={busy || enrollmentCode.length !== 12}>{busy ? 'Joining…' : 'Join programme'}</button></form>{error && <p role="alert">{error}</p>}{result && <section><h2>Enrolment confirmed</h2><p>{result.organizationName} – {result.programName}</p><p>Status: {result.status}</p></section>}<small>Your employer receives aggregate enrolment counts only, not your individual food diary, glucose values, weight or consultation details.</small></div>;
 }
 
 
@@ -287,7 +282,7 @@ export function ClinicalNutritionHub() {
   async function requestDeletion(){setBusy(true);setError('');try{const r=await api.post('/dietcare/privacy/deletion-request',{});setNotice(r.data.notice);await load();}catch(e){setError(e.response?.data?.message||'Deletion request failed.');}finally{setBusy(false);}}
   async function updatePrivacyRequest(id,status){setBusy(true);setError('');try{await api.put(`/dietcare/admin/privacy/requests/${id}`,{status,completionReference:privacyCompletionRef,adminNote:'Processed through DietCare admin privacy workflow.'});setPrivacyCompletionRef('');await load();}catch(e){setError(e.response?.data?.message||'Privacy request update failed.');}finally{setBusy(false);}}
   const categories=[...new Set(catalog.map(x=>x.category))].sort();
-  return <main className="dietcare-v2-page"><header><h1>DietCare Clinical Nutrition Hub</h1><p>Adult health assessment, multi-condition review routing and lab-history tracking. This is a care-coordination tool, not a diagnostic or treatment service.</p></header>
+    return <div className="dietcare-v2-section"><p>Adult health assessment, multi-condition review routing and lab-history tracking. This is a care-coordination tool, not a diagnostic or treatment service.</p>
     {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     <section><h2>Privacy and consent</h2><p>Clinical health-data consent controls assessment and lab processing. AI consent controls AI coaching and photo food scanning. Withdrawal does not automatically erase existing records.</p><p>Clinical-data consent: <strong>{consents.clinical_health_data?.action||'not recorded'}</strong></p><button type="button" disabled={busy} onClick={()=>changeConsent('clinical_health_data','granted')}>Grant clinical-data consent</button> <button type="button" disabled={busy} onClick={()=>changeConsent('clinical_health_data','withdrawn')}>Withdraw clinical-data consent</button><p>AI processing consent: <strong>{consents.ai_coaching?.action||'not recorded'}</strong></p><button type="button" disabled={busy} onClick={()=>changeConsent('ai_coaching','granted')}>Grant AI processing consent</button> <button type="button" disabled={busy} onClick={()=>changeConsent('ai_coaching','withdrawn')}>Withdraw AI processing consent</button><p><button type="button" disabled={busy} onClick={exportDietCareData}>Export my DietCare data</button> <button type="button" disabled={busy} onClick={requestDeletion}>Request data deletion review</button></p>{myPrivacyRequests.map(r=><p key={r._id}>Deletion request: {r.status} · {new Date(r.createdAt).toLocaleDateString()}</p>)}</section>
     {reviewQueue?.isAdmin&&<section><h2>Privacy request administration</h2><label>Completion reference <input value={privacyCompletionRef} onChange={e=>setPrivacyCompletionRef(e.target.value)} maxLength="200"/></label>{privacyRequests.map(r=><article key={r._id}><strong>Deletion request</strong><p>{String(r.userId)} · {r.status}</p><button type="button" disabled={busy} onClick={()=>updatePrivacyRequest(r._id,'in_review')}>Mark in review</button> <button type="button" disabled={busy||!privacyCompletionRef.trim()} onClick={()=>updatePrivacyRequest(r._id,'completed')}>Mark completed</button> <button type="button" disabled={busy} onClick={()=>updatePrivacyRequest(r._id,'rejected')}>Reject</button></article>)}</section>}
@@ -297,5 +292,5 @@ export function ClinicalNutritionHub() {
     <section><h2>Laboratory history</h2><p>Record values from a report. Entries remain user-entered and pending professional review; reference ranges and interpretation must be confirmed by the lab/clinician.</p><form onSubmit={saveLab}><label>Test <select value={lab.testCode} onChange={e=>setLab(v=>({...v,testCode:e.target.value,unit:units[e.target.value][0]}))}>{Object.keys(units).map(x=><option key={x} value={x}>{x.replaceAll('_',' ')}</option>)}</select></label><label>Value <input type="number" min="0" step="any" value={lab.value} onChange={e=>setLab(v=>({...v,value:e.target.value}))} required/></label><label>Unit <select value={lab.unit} onChange={e=>setLab(v=>({...v,unit:e.target.value}))}>{units[lab.testCode].map(x=><option key={x}>{x}</option>)}</select></label><label>Test date <input type="date" value={lab.observedAt} onChange={e=>setLab(v=>({...v,observedAt:e.target.value}))} required/></label><label>Laboratory name <input value={lab.labName} onChange={e=>setLab(v=>({...v,labName:e.target.value}))}/></label><label><input type="checkbox" checked={lab.consent} onChange={e=>setLab(v=>({...v,consent:e.target.checked}))}/> I consent to storing this lab result</label><button disabled={busy||!lab.consent||!lab.value}>Save lab observation</button></form><ul>{labs.map(x=><li key={x._id}>{x.testCode.replaceAll('_',' ')}: {x.value} {x.unit} · {new Date(x.observedAt).toLocaleDateString()} · {x.reviewStatus}</li>)}</ul></section>
     {reviewQueue&&<section><h2>Professional review queue</h2><p>Patient records are visible to the assigned reviewer and authorised administrators only. Review decisions are audit-stamped.</p>{reviewQueue.isAdmin&&<><h3>Assign clinical cases</h3>{(reviewQueue.cases||[]).map(c=><article key={c._id}><strong>{c.subjectType==='assessment'||c.subjectType==='assessment_version'?'Clinical assessment':'Lab observation'} · Tier {c.requiredReviewTier}</strong><p>Status: {c.status} · Patient record: {String(c.patientId).slice(-8)}</p><label>Assign verified reviewer <select value={reviewerSelections[c._id]||''} onChange={e=>setReviewerSelections(v=>({...v,[c._id]:e.target.value}))}><option value="">Select reviewer</option>{reviewers.filter(r=>(r.authorizedReviewTiers?.length?r.authorizedReviewTiers:(r.professionalType==='nutritionist'?[2]:['registered_dietitian','doctor','clinical_nutrition_professional'].includes(r.professionalType)?[2,3]:[])).includes(c.requiredReviewTier)).map(r=><option key={r._id} value={r.userId?._id||r.userId}>{r.userId?.name||r.qualification} · {r.professionalType}</option>)}</select></label><button disabled={busy||!reviewerSelections[c._id]} onClick={async()=>{setBusy(true);try{await api.put(`/dietcare/v3/review/cases/${c._id}/assign`,{reviewerUserId:reviewerSelections[c._id]});await load();}catch(e){setError(e.response?.data?.message||'Reviewer assignment failed.');}finally{setBusy(false);}}}>Assign case</button></article>)}</>}{!reviewQueue.isAdmin&&<><h3>Assessments awaiting review</h3>{reviewQueue.assessments.map(row=><article key={row._id}><strong>{row.assessmentVersion?'Assessment version':'Patient record'} · {row.age} years</strong><p>{(row.conditions||[]).join(', ')||'No condition selected'} · {row.lifeStage}</p><label>Reviewer note <input value={reviewNotes[row._id]||''} onChange={e=>setReviewNotes(v=>({...v,[row._id]:e.target.value}))}/></label><button disabled={busy} onClick={async()=>{setBusy(true);try{await api.put(row.assessmentVersion?`/dietcare/v3/review/assessment-versions/${row._id}`:`/dietcare/v3/review/assessments/${row._id}`,{decision:'reviewed',notes:reviewNotes[row._id]||''});await load();}catch(e){setError(e.response?.data?.message||'Review update failed.');}finally{setBusy(false);}}}>Mark reviewed</button><button disabled={busy} onClick={async()=>{setBusy(true);try{await api.put(row.assessmentVersion?`/dietcare/v3/review/assessment-versions/${row._id}`:`/dietcare/v3/review/assessments/${row._id}`,{decision:'needs_follow_up',notes:reviewNotes[row._id]||''});await load();}catch(e){setError(e.response?.data?.message||'Review update failed.');}finally{setBusy(false);}}}>Needs follow-up</button></article>)}<h3>Lab observations awaiting review</h3>{reviewQueue.labs.map(row=><article key={row._id}><strong>{row.testCode}: {row.value} {row.unit}</strong><p>{new Date(row.observedAt).toLocaleDateString()}</p><label>Reviewer note <input value={reviewNotes[row._id]||''} onChange={e=>setReviewNotes(v=>({...v,[row._id]:e.target.value}))}/></label><button disabled={busy} onClick={async()=>{setBusy(true);try{await api.put(`/dietcare/v3/review/labs/${row._id}`,{decision:'reviewed',notes:reviewNotes[row._id]||''});await load();}catch(e){setError(e.response?.data?.message||'Lab review update failed.');}finally{setBusy(false);}}}>Mark reviewed</button><button disabled={busy} onClick={async()=>{setBusy(true);try{await api.put(`/dietcare/v3/review/labs/${row._id}`,{decision:'needs_follow_up',notes:reviewNotes[row._id]||''});await load();}catch(e){setError(e.response?.data?.message||'Lab review update failed.');}finally{setBusy(false);}}}>Needs follow-up</button></article>)}</>}</section>}
     <small>Not for emergencies. No diagnosis, medication advice, automatic lab interpretation, or autonomous medical nutrition therapy is provided. Paediatric profiles, document OCR and device sync require separate governed workflows.</small>
-  </main>;
+  </div>;
 }

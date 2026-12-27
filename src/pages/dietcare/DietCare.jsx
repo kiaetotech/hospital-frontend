@@ -13,6 +13,8 @@ import {
   bookDietCareConsultation, verifyDietCareConsultation, getMyDietCareConsultations,
   cancelDietCareConsultation, rateDietCareConsultation, getDietCareGroceryList
 } from '../../services/api';
+import { FoodScanner, NutritionCoach, VoiceMealLogger, GroceryManager, ProgressInsights, FamilyProfiles, CorporateEmployeeEnrollment, ClinicalNutritionHub } from './v2/DietCareV2Features';
+import './dietcare-v2.css';
 
 const initial = {
   age: '', sex: 'male', heightCm: '', weightKg: '', targetWeightKg: '', targetDate: '',
@@ -336,22 +338,7 @@ export default function DietCare() {
   const [providerType, setProviderType] = useState('nutritionist');
   const [groceryList, setGroceryList] = useState(null);
   const [foodSearched, setFoodSearched] = useState(false);
-
-  useEffect(() => {
-    const map = {
-      'dc-overview': 'overview', 'dc-ai-plan': 'ai-plan', 'dc-plan': 'meal-planner',
-      'dc-foods': 'food-explorer', 'dc-grocery': 'grocery',
-      'dc-professional': 'professional',
-      'dc-progress': 'progress', 'dc-health-profile': 'profile',
-      'dc-membership': 'membership', 'dc-support': 'support',
-      'dc-account': 'account', 'dc-admin': 'admin'
-    };
-    const obs = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) setActiveTab(map[e.target.id] || 'overview'); });
-    }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
-    Object.keys(map).forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
-    return () => obs.disconnect();
-  }, [plan, adminMode, groceryList]);
+  const [activeSection, setActiveSection] = useState('overview');
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
@@ -721,27 +708,44 @@ export default function DietCare() {
           </div>
         </header>
         <div className="dc-shell">
-          <aside className="dc-nav dc-no-print" aria-label="DietCare navigation">
+                    <aside className="dc-nav dc-no-print" aria-label="DietCare navigation">
             <small>My nutrition</small>
-            {[
-              ['overview','⌂','Overview','dc-overview'],
-              ['ai-plan','✦','AI Meal Plan','dc-ai-plan'],
-              ['meal-planner','▦','Meal Planner','dc-plan'],
-              ['food-explorer','◉','Food Explorer','dc-foods'],
-              ['grocery','🛒','Grocery List','dc-grocery'],
-              ['professional','✚','Consult a Professional','dc-professional'],
-              ['progress','↗','My Progress','dc-progress'],
-              ['profile','♡','Health Profile','dc-health-profile'],
-              ['membership','♛','Membership','dc-membership'],
-              ['support','?','Support','dc-support'],
-              ...(adminMode ? [['admin','⚖','Review queue','dc-admin']] : [])
-            ].map(([key, icon, label, target]) => (
-              <a key={key} href={`#${target}`} className={activeTab === key ? 'active' : ''} onClick={() => setActiveTab(key)}>
-                <span aria-hidden="true" style={{ width: 20, textAlign: 'center', fontSize: 16 }}>{icon}</span>{label}
-              </a>
-            ))}
+            {(() => {
+              const isClinical = ['admin','dietitian','nutritionist','doctor','clinical_nutrition_professional'].includes(user.role);
+              const items = [
+                ['overview','⌂','Overview'],
+                ['ai-plan','✦','AI Meal Plan'],
+                ['meal-planner','▦','Meal Planner'],
+                ['food-explorer','◉','Food Explorer'],
+                ['food-diary','🍽️','Food Diary'],
+                ['ai-scanner','📷','AI Food Scanner'],
+                ['ai-coach','🤖','AI Coach'],
+                ['voice-logging','🎙️','Voice Logging'],
+                ['grocery','🛒','Grocery List'],
+                ['progress-insights','📊','Progress Insights'],
+                ['professional','✚','Consult a Professional'],
+                ['progress','↗','My Progress'],
+                ['family','👨‍👩‍👧','Family'],
+                ['corporate','🏢','Corporate'],
+                ['profile','♡','Health Profile'],
+                ['membership','♛','Membership'],
+                ['support','?','Support'],
+                ...(isClinical ? [['clinical','🩺','Clinical Hub'],['admin','⚖','Review queue']] : [])
+              ];
+              return items.map(([key, icon, label]) => (
+                <button key={key} type="button" className={activeSection === key ? 'active' : ''}
+                  onClick={() => { setActiveSection(key); setActiveTab(key); }}
+                  style={{ display:'flex', alignItems:'center', gap:11, color: activeSection===key ? '#145b39' : '#456052', borderRadius:12, padding:'11px 12px', fontSize:13, fontWeight:700, background: activeSection===key ? 'linear-gradient(100deg,#e4f3e9,#f1f8f3)' : 'none', border:0, cursor:'pointer', width:'100%', textAlign:'left' }}>
+                  <span aria-hidden="true" style={{ width:20, textAlign:'center', fontSize:16 }}>{icon}</span>{label}
+                </button>
+              ));
+            })()}
             <small>Account</small>
-            <a href="#dc-account" onClick={() => setActiveTab('account')}><span style={{ width: 20, textAlign: 'center' }}>⚙</span>Settings &amp; Privacy</a>
+            <button type="button" className={activeSection === 'account' ? 'active' : ''}
+              onClick={() => setActiveSection('account')}
+              style={{ display:'flex', alignItems:'center', gap:11, color: activeSection==='account' ? '#145b39' : '#456052', borderRadius:12, padding:'11px 12px', fontSize:13, fontWeight:700, background: activeSection==='account' ? 'linear-gradient(100deg,#e4f3e9,#f1f8f3)' : 'none', border:0, cursor:'pointer', width:'100%', textAlign:'left' }}>
+              <span style={{ width:20, textAlign:'center' }}>⚙</span>Settings &amp; Privacy
+            </button>
           </aside>
           <div className="dc-workspace">
 
@@ -766,7 +770,7 @@ export default function DietCare() {
               </section>
             )}
 
-            {!initialLoading && plan && plan.days?.length > 0 && !pendingReview && (
+            {activeSection === 'overview' && !initialLoading && plan && plan.days?.length > 0 && !pendingReview && (
               <div style={{ marginTop: 20 }}>
                 <TodayCard
                   plan={plan}
@@ -785,9 +789,9 @@ export default function DietCare() {
               </div>
             )}
 
-            {!initialLoading && !plan && <SamplePlan onStart={() => setShowWizard(true)} />}
+            {activeSection === 'overview' && !initialLoading && !plan && <SamplePlan onStart={() => setShowWizard(true)} />}
 
-            <section id="dc-overview" className="dc-overview" style={{ ...S.grid, scrollMarginTop: 18 }}>
+            <section id="dc-overview" className="dc-overview" style={{ ...S.grid, scrollMarginTop: 18, display: activeSection === 'overview' ? undefined : 'none' }}>
               <div className="dc-card-hover" style={S.card}>
                 <div style={S.muted}>CURRENT PLAN</div>
                 <h2 style={{ fontSize: 25, margin: '10px 0' }}>
@@ -825,7 +829,7 @@ export default function DietCare() {
               </div>
             </section>
 
-            <section id="dc-ai-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-ai-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'ai-plan' ? undefined : 'none' }}>
               <div className="dc-section-kicker">Personalised nutrition journey</div>
               <h2 style={{ margin: '8px 0' }}>Create your AI meal plan</h2>
               <p style={S.muted}>Tell DietCare about your health profile, food preferences, routine and budget. A safety check runs before plan generation.</p>
@@ -874,7 +878,7 @@ export default function DietCare() {
               />
             )}
 
-            <section id="dc-membership" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-membership" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'membership' ? undefined : 'none' }}>
               <h2 style={{ marginTop: 0 }}>Membership & payment</h2>
               <p style={S.muted}>{membership ? `${membership.plan?.toUpperCase() || ''} • ${membership.status || ''} • ${membership.expiresAt ? `expires ${fmtDate(membership.expiresAt)}` : ''}` : 'Choose a membership plan to unlock AI meal planning.'}</p>
               {membership && (
@@ -911,7 +915,7 @@ export default function DietCare() {
             </section>
 
             {plan && (
-              <section id="dc-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+              <section id="dc-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'meal-planner' ? undefined : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
                   <div>
                     <h2 style={{ marginTop: 0, marginBottom: 6 }}>
@@ -1066,14 +1070,14 @@ export default function DietCare() {
             )}
 
             {!plan && (
-              <section id="dc-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+              <section id="dc-plan" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'meal-planner' ? undefined : 'none' }}>
                 <h2 style={{ marginTop: 0 }}>Your Meal Planner</h2>
                 <p style={S.muted}>Your personalised meal calendar will appear here after you complete the AI Meal Plan setup.</p>
                 <button style={{ ...S.button, ...S.primary }} onClick={() => setShowWizard(true)}>Create my meal plan</button>
               </section>
             )}
 
-            <section id="dc-professional" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-professional" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'professional' ? undefined : 'none' }}>
               <div className="dc-section-kicker">Professional support</div>
               <h2 style={{ margin: '8px 0' }}>Consult a professional</h2>
               <p style={S.muted}>
@@ -1196,7 +1200,7 @@ export default function DietCare() {
               )}
             </section>
 
-            <section id="dc-health-profile" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-health-profile" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'profile' ? undefined : 'none' }}>
               <div className="dc-section-kicker">Your information</div>
               <h2 style={{ margin: '8px 0' }}>Health Profile</h2>
               <p style={S.muted}>Your profile helps personalise meal planning. Review it before generating or updating a plan.</p>
@@ -1207,7 +1211,7 @@ export default function DietCare() {
               <button style={{ ...S.button, ...S.secondary, marginTop: 14 }} onClick={() => setShowWizard(true)}>Edit health profile</button>
             </section>
 
-            <section id="dc-foods" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-foods" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'food-explorer' ? undefined : 'none' }}>
               <h2 style={{ marginTop: 0 }}>Food explorer · verified food database</h2>
               <p style={S.muted}>Search the verified natural-food database. Sponsored products are never included in this nutrition search.</p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1232,7 +1236,7 @@ export default function DietCare() {
             </section>
 
             {groceryCount > 0 && (
-              <section id="dc-grocery" className="dc-print" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+              <section id="dc-grocery" className="dc-print" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'grocery' ? undefined : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
                   <div><h2 style={{ margin: 0 }}>Smart grocery list</h2><p style={S.muted}>Compiled from ingredients in your current meal plan. Quantities come from the backend.</p></div>
                   <div className="dc-no-print" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1253,7 +1257,7 @@ export default function DietCare() {
             )}
 
             {groceryCount === 0 && (
-              <section id="dc-grocery" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+              <section id="dc-grocery" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'grocery' ? undefined : 'none' }}>
                 <h2 style={{ marginTop: 0 }}>Smart Grocery List</h2>
                 <p style={S.muted}>Your ingredient checklist will be created from your active meal plan.</p>
               </section>
@@ -1296,7 +1300,7 @@ export default function DietCare() {
               </section>
             )}
 
-            <section id="dc-support" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-support" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'support' ? undefined : 'none' }}>
               <h2 style={{ marginTop: 0 }}>Support centre</h2>
               <p style={S.muted}>Use this for payment, plan, meal, technical or service issues. Do not include emergency medical information here.</p>
               <div style={{ display: 'grid', gap: 10 }}>
@@ -1320,7 +1324,7 @@ export default function DietCare() {
               )}
             </section>
 
-            <section id="dc-progress" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-progress" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'progress' ? undefined : 'none' }}>
               <h2 style={{ marginTop: 0 }}>Your progress & consistency</h2>
               {progress.length === 0 ? (
                 <EmptyState icon="📈" title="No check-ins yet" desc="Save your first daily check-in from the meal planner to start your trend." />
@@ -1341,7 +1345,7 @@ export default function DietCare() {
             </section>
 
             {adminMode && (
-              <section id="dc-admin" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+              <section id="dc-admin" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'admin' ? undefined : 'none' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                   <h2 style={{ margin: 0 }}>DietCare review queue</h2>
                   <button onClick={loadReviews} style={{ ...S.button, ...S.secondary }}>Refresh</button>
@@ -1366,7 +1370,7 @@ export default function DietCare() {
               </section>
             )}
 
-            <section id="dc-account" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18 }}>
+            <section id="dc-account" style={{ ...S.card, marginTop: 24, scrollMarginTop: 18, display: activeSection === 'account' ? undefined : 'none' }}>
               <h2 style={{ marginTop: 0 }}>Settings &amp; Privacy</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12, marginTop: 12 }}>
                 <div style={{ padding: 16, border: '1px solid #e5eee8', borderRadius: 14 }}>
@@ -1376,6 +1380,17 @@ export default function DietCare() {
                 </div>
               </div>
             </section>
+
+	
+            {activeSection === 'food-diary' && <FoodScanner />}
+            {activeSection === 'ai-scanner' && <FoodScanner />}
+            {activeSection === 'ai-coach' && <NutritionCoach />}
+            {activeSection === 'voice-logging' && <VoiceMealLogger />}
+            {activeSection === 'progress-insights' && <ProgressInsights />}
+            {activeSection === 'family' && <FamilyProfiles />}
+            {activeSection === 'corporate' && <CorporateEmployeeEnrollment />}
+            {activeSection === 'clinical' && <ClinicalNutritionHub />}
+
 
             {mealChangeModal && (
               <div role="dialog" aria-modal="true" aria-label="Change meal" style={{ position: 'fixed', inset: 0, background: 'rgba(15,32,24,.45)', display: 'grid', placeItems: 'center', zIndex: 100, padding: 16 }}>

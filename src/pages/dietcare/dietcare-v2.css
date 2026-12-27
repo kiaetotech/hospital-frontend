@@ -16,3 +16,23 @@
 .dietcare-v2-page button:disabled{opacity:.55;cursor:not-allowed}
 .dietcare-v2-page li{margin:8px 0}
 .dietcare-v2-page pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Consolidated sections — embedded in the dashboard workspace */
+.dietcare-v2-section{display:block;color:#17212b}
+.dietcare-v2-section h2{font-size:20px;color:#1c3528;margin:0 0 12px}
+.dietcare-v2-section h3{font-size:16px;color:#345442;margin:12px 0 6px}
+.dietcare-v2-section section,.dietcare-v2-section article{border:1px solid #e5ece7;border-radius:18px;padding:22px;margin:16px 0;background:#fff;box-shadow:0 8px 28px rgba(24,55,38,.045)}
+.dietcare-v2-section form{display:grid;gap:12px;margin:16px 0}
+.dietcare-v2-section label{display:block;font-weight:650;font-size:13px;color:#172820}
+.dietcare-v2-section input:not([type=checkbox]):not([type=file]),.dietcare-v2-section textarea,.dietcare-v2-section select{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #dce6df;border-radius:11px;margin-top:7px;background:#fff;font-size:14px;color:#172820}
+.dietcare-v2-section textarea{min-height:90px}
+.dietcare-v2-section input[type=checkbox]{margin-right:8px}
+.dietcare-v2-section button{border:0;border-radius:12px;padding:12px 18px;font-weight:750;cursor:pointer;font-size:14px;background:#16764a;color:#fff}
+.dietcare-v2-section button:disabled{opacity:.58;cursor:not-allowed}
+.dietcare-v2-section button.active{background:#0c4434}
+.dietcare-v2-section p[role="alert"]{background:#fee2e2;color:#991b1b;padding:12px;border-radius:10px}
+.dietcare-v2-section p[role="status"]{background:#e8f5ec;color:#185d38;padding:12px;border-radius:10px}
+.dietcare-v2-section small{color:#718078;font-size:12px;line-height:1.6;display:block;margin-top:10px}
+.dietcare-v2-section pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.dcv3-condition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin-top:12px}
+.dcv3-condition-grid label{display:flex;gap:8px;align-items:center;font-weight:500;font-size:13px}
