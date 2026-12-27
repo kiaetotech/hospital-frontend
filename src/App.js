@@ -452,8 +452,9 @@ function App() {
           <Route path="/loan/hub" element={<LoanHub />} />
 
 	  {/* DIETCARE MODULE */}
-	  <Route path="/dietcare" element={<DietCare />} />
-	  <Route path="/dietcare/landing" element={<DietCareLanding />} />
+	  <Route path="/dietcare" element={<DietCareLanding />} />
+	  <Route path="/dietcare/dashboard" element={<DietCare />} />
+	  <Route path="/dietcare/landing" element={<Navigate to="/dietcare" replace />} />
 	  <Route path="/dietcare/consultations" element={<DietCareConsultations />} />
 	  <Route path="/dietcare/nutritionist" element={<DietCareNutritionistDashboard />} />
 	  <Route path="/dietcare/reviewer" element={<DietCareReviewerDashboard />} />
