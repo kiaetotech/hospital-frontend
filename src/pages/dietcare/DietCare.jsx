@@ -730,7 +730,8 @@ export default function DietCare() {
                 ['profile','♡','Health Profile'],
                 ['membership','♛','Membership'],
                 ['support','?','Support'],
-                ...(isClinical ? [['clinical','🩺','Clinical Hub'],['admin','⚖','Review queue']] : [])
+                ['clinical','🩺','Clinical Hub'],
+                ...(isClinical ? [['admin','⚖','Review queue']] : [])
               ];
               return items.map(([key, icon, label]) => (
                 <button key={key} type="button" className={activeSection === key ? 'active' : ''}
