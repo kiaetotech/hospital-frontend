@@ -13,7 +13,7 @@ import {
   bookDietCareConsultation, verifyDietCareConsultation, getMyDietCareConsultations,
   cancelDietCareConsultation, rateDietCareConsultation, getDietCareGroceryList
 } from '../../services/api';
-import { FoodScanner, NutritionCoach, VoiceMealLogger, GroceryManager, ProgressInsights, FamilyProfiles, CorporateEmployeeEnrollment, ClinicalNutritionHub } from './v2/DietCareV2Features';
+import { FoodScanner, NutritionCoach, VoiceMealLogger, ProgressInsights, FamilyProfiles, CorporateEmployeeEnrollment, ClinicalNutritionHub } from './v2/DietCareV2Features';
 import './dietcare-v2.css';
 
 const initial = {
@@ -717,7 +717,6 @@ export default function DietCare() {
                 ['ai-plan','✦','AI Meal Plan'],
                 ['meal-planner','▦','Meal Planner'],
                 ['food-explorer','◉','Food Explorer'],
-                ['food-diary','🍽️','Food Diary'],
                 ['ai-scanner','📷','AI Food Scanner'],
                 ['ai-coach','🤖','AI Coach'],
                 ['voice-logging','🎙️','Voice Logging'],
@@ -843,8 +842,8 @@ export default function DietCare() {
               <button style={{ ...S.button, ...S.secondary, marginLeft: 8 }} onClick={runSafety} disabled={loading}>Run safety check</button>
             </section>
 
-            {safetyResult && (
-              <section style={{ ...S.card, marginTop: 24 }}>
+              {safetyResult && (
+              <section style={{ ...S.card, marginTop: 24, display: activeSection === 'ai-plan' ? undefined : 'none' }}>
                 <div className="dc-section-kicker">Safety screening</div>
                 <h2 style={{ margin: '8px 0' }}>Safety check result</h2>
                 {safetyResult.safety?.blocked ? (
@@ -947,12 +946,13 @@ export default function DietCare() {
                         {plan.safety.warnings.map((w, i) => <li key={i}>{w}</li>)}
                       </ul>
                     )}
-                    <button
+                      <button
                       onClick={() => {
                         const t = plan.reviewTier === 3 ? 'dietitian' : 'nutritionist';
                         setProviderType(t);
                         setConsultTab('browse');
-                        document.getElementById('dc-professional')?.scrollIntoView({ behavior: 'smooth' });
+                        setActiveSection('professional');
+                        setActiveTab('professional');
                       }}
                       style={{ ...S.button, ...S.primary }}
                     >Book consultation →</button>
@@ -1265,8 +1265,8 @@ export default function DietCare() {
             )}
 
             {profile.productRecommendations && promotions.length > 0 && (
-              <section style={{ ...S.card, marginTop: 24 }}>
-                <h2 style={{ marginTop: 0 }}>Sponsored recommendations</h2>
+  <section style={{ ...S.card, marginTop: 24, display: activeSection === 'support' ? undefined : 'none' }}>
+    <h2 style={{ marginTop: 0 }}>Sponsored recommendations</h2>
                 <p style={S.muted}>Sponsored placements are paid advertisements and are kept separate from your nutrition calculation, safety assessment and professional review.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
                   {promotions.map(p => (
@@ -1281,8 +1281,8 @@ export default function DietCare() {
               </section>
             )}
 
-            {plan && (
-              <section style={{ ...S.card, marginTop: 24 }}>
+             {plan && (
+              <section style={{ ...S.card, marginTop: 24, display: activeSection === 'progress' ? undefined : 'none' }}>
                 <h2 style={{ marginTop: 0 }}>Rating & feedback</h2>
                 <div style={{ display: 'flex', gap: 6, margin: '10px 0' }}>
                   {[1, 2, 3, 4, 5].map(n => (
@@ -1383,7 +1383,6 @@ export default function DietCare() {
             </section>
 
 	
-            {activeSection === 'food-diary' && <FoodScanner />}
             {activeSection === 'ai-scanner' && <FoodScanner />}
             {activeSection === 'ai-coach' && <NutritionCoach />}
             {activeSection === 'voice-logging' && <VoiceMealLogger />}
