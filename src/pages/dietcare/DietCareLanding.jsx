@@ -375,9 +375,9 @@ export default function DietCareLanding() {
 
         <div className="dc-header-actions">
           {isLoggedIn ? (
-            <Link to="/dietcare" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
-              Go to DietCare
-            </Link>
+            <Link to="/dietcare/dashboard" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
+  	Go to DietCare
+	</Link>
           ) : (
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-login">Login</Link>
