@@ -34,10 +34,12 @@ const S = {
   progressFill: { height: '100%', background: '#8bdbab', borderRadius: 999, transition: 'width .3s ease' }
 };
 
-export default function TodayCard({ plan, selectedDay, completedMeals, waterLitres, streak, trackedToday, onMealToggle, onWaterChange, onSaveDay, saving }) {
+export default function TodayCard({ plan, selectedDay, activeDayKey, completedMeals, waterLitres, streak, trackedToday, trackedDay, onMealToggle, onWaterChange, onSaveDay, saving }) {
   const day = plan?.days?.[selectedDay];
   const meals = day?.meals || [];
   const now = new Date();
+  const displayDate = day?.date ? new Date(day.date) : now;
+  const dayKey = activeDayKey || (day?.date ? new Date(day.date).toISOString().slice(0, 10) : String(selectedDay));
   const hour = now.getHours();
 
   // Pick the "next" meal based on time of day, fallback to first uncompleted
@@ -45,13 +47,13 @@ export default function TodayCard({ plan, selectedDay, completedMeals, waterLitr
     const timeMap = { breakfast: 8, mid_morning: 11, lunch: 13, evening_snack: 17, dinner: 20 };
     const sorted = meals.map((m, i) => ({ i, t: timeMap[m.mealType] ?? 12 })).sort((a, b) => a.t - b.t);
     const upcoming = sorted.find(({ t }) => hour < t + 2);
-    const firstUnchecked = meals.findIndex((_, i) => !completedMeals[`${selectedDay}-${i}`]);
+    const firstUnchecked = meals.findIndex((_, i) => !completedMeals[`${dayKey}-${i}`]);
     return upcoming?.i ?? (firstUnchecked >= 0 ? firstUnchecked : sorted[0]?.i ?? 0);
-  }, [meals, hour, completedMeals, selectedDay]);
+  }, [meals, hour, completedMeals, dayKey]);
 
   const nextMeal = meals[nextMealIndex];
-  const nextDone = Boolean(completedMeals[`${selectedDay}-${nextMealIndex}`]);
-  const completedCount = meals.filter((_, i) => completedMeals[`${selectedDay}-${i}`]).length;
+  const nextDone = Boolean(completedMeals[`${dayKey}-${nextMealIndex}`]);
+  const completedCount = meals.filter((_, i) => completedMeals[`${dayKey}-${i}`]).length;
   const pct = meals.length ? Math.round((completedCount / meals.length) * 100) : 0;
 
   if (!plan || !day) return null;
@@ -61,7 +63,7 @@ export default function TodayCard({ plan, selectedDay, completedMeals, waterLitr
       <div style={S.glow} />
       <div style={S.topRow}>
         <div style={S.date}>
-          {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
+          {displayDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
         </div>
         <div style={S.streak}>🔥 {streak} day{streak === 1 ? '' : 's'} streak</div>
       </div>
@@ -113,7 +115,7 @@ export default function TodayCard({ plan, selectedDay, completedMeals, waterLitr
         <div style={S.glass}>
           <div style={S.glassLabel}>Daily check-in</div>
           <div style={{ fontSize: 13, opacity: .9, margin: '8px 0', lineHeight: 1.5 }}>
-            {trackedToday ? '✓ Already logged today' : 'Log your day to keep your streak'}
+            {(trackedDay ?? trackedToday) ? '✓ This day has been logged' : 'Log this day to keep your streak'}
           </div>
           <button
             style={{ ...S.btn, ...(trackedToday ? S.btnDone : S.btnPrimary), opacity: saving ? .6 : 1 }}

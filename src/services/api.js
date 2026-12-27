@@ -570,8 +570,13 @@ export const changeDietCareMeal = (planId, data) => api.post(`/dietcare/plans/${
 export const trackDietCareDay = (data) => api.post('/dietcare/track', data);
 export const getDietCareProgress = () => api.get('/dietcare/progress');
 export const getDietCareMembership = () => api.get('/dietcare/membership');
-export const createDietCareMembershipOrder = (plan) => api.post('/dietcare/membership/order', { plan });
+export const createDietCareMembershipOrder = (plan, renewalOf) => api.post('/dietcare/membership/order', { plan, ...(renewalOf ? { renewalOf } : {}) });
 export const verifyDietCareMembership = (data) => api.post('/dietcare/membership/verify', data);
+export const cancelDietCareMembership = (membershipId) => api.post(`/dietcare/membership/${membershipId}/cancel`);
+export const requestDietCareDeletion = (reason) => api.post('/dietcare/privacy/deletion-request', { reason });
+export const getMyDietCarePrivacyRequests = () => api.get('/dietcare/privacy/requests/mine');
+export const executeDietCarePrivacyDeletion = (requestId, retentionReview) => api.post(`/dietcare/admin/privacy/requests/${requestId}/execute`, { confirm: true, retentionReview });
+export const refundDietCareMembership = (membershipId, reason) => api.post(`/dietcare/admin/membership/${membershipId}/refund`, { reason });
 export const getDietCarePlans = () => api.get('/dietcare/plans-public');
 export const getDietCareGroceryList = (planId) => api.get(`/dietcare/plans/${planId}/grocery-list`);
 export const getDietCarePlanOptions = (consultationId) => api.get(`/dietcare/consultations/${consultationId}/plan-options`);

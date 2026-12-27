@@ -49,12 +49,20 @@ export default function OnboardingWizard({ profile, onUpdate, onComplete, onCanc
   const next = () => setStep(s => Math.min(s + 1, steps.length - 1));
   const back = () => setStep(s => Math.max(s - 1, 0));
 
+  const selectedConditions = Array.isArray(profile.conditions) ? profile.conditions : [];
   const toggleCondition = (c) => onUpdate('conditions',
-    profile.conditions.includes(c) ? profile.conditions.filter(x => x !== c) : [...profile.conditions, c]
+    selectedConditions.includes(c) ? selectedConditions.filter(x => x !== c) : [...selectedConditions, c]
   );
 
   const canProceed = () => {
-    if (step === 0) return profile.age && profile.heightCm && profile.weightKg;
+    if (step === 0) {
+      const age = Number(profile.age);
+      const height = Number(profile.heightCm);
+      const weight = Number(profile.weightKg);
+      return Number.isInteger(age) && age >= 18 && age <= 120 &&
+        Number.isFinite(height) && height >= 100 && height <= 250 &&
+        Number.isFinite(weight) && weight >= 20 && weight <= 400;
+    }
     if (step === 3) return Boolean(profile.disclaimerAcceptedAt);
     return true;
   };
@@ -84,7 +92,7 @@ export default function OnboardingWizard({ profile, onUpdate, onComplete, onCanc
             <p style={S.subtitle}>We use these to calculate your calorie and macro targets. Nothing is shared without your consent.</p>
             <div style={S.grid}>
               <label style={S.label}>Age
-                <input style={S.input} type="number" min="13" max="120" value={profile.age} onChange={e => onUpdate('age', e.target.value)} placeholder="e.g. 32" />
+                <input style={S.input} type="number" min="18" max="120" value={profile.age} onChange={e => onUpdate('age', e.target.value)} placeholder="e.g. 32" />
               </label>
               <label style={S.label}>Sex
                 <select style={S.input} value={profile.sex} onChange={e => onUpdate('sex', e.target.value)}>
@@ -95,7 +103,7 @@ export default function OnboardingWizard({ profile, onUpdate, onComplete, onCanc
                 <input style={S.input} type="number" min="100" max="250" value={profile.heightCm} onChange={e => onUpdate('heightCm', e.target.value)} placeholder="e.g. 170" />
               </label>
               <label style={S.label}>Current weight (kg)
-                <input style={S.input} type="number" step="0.1" value={profile.weightKg} onChange={e => onUpdate('weightKg', e.target.value)} placeholder="e.g. 72.5" />
+                <input style={S.input} type="number" min="20" max="400" step="0.1" value={profile.weightKg} onChange={e => onUpdate('weightKg', e.target.value)} placeholder="e.g. 72.5" />
               </label>
             </div>
             <p style={{ fontSize: 12, color: '#718078', marginTop: 8 }}>
@@ -122,8 +130,8 @@ export default function OnboardingWizard({ profile, onUpdate, onComplete, onCanc
             <div style={{ fontWeight: 650, fontSize: 13, marginBottom: 10 }}>Conditions (select all that apply)</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {conditionList.map(c => (
-                <button key={c} type="button" onClick={() => toggleCondition(c)} style={S.chip(profile.conditions.includes(c))}>
-                  {profile.conditions.includes(c) ? '✓ ' : ''}{c}
+                <button key={c} type="button" onClick={() => toggleCondition(c)} style={S.chip(selectedConditions.includes(c))}>
+                  {selectedConditions.includes(c) ? '✓ ' : ''}{c}
                 </button>
               ))}
             </div>

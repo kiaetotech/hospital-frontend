@@ -5,7 +5,7 @@ import SamplePlan from '../../components/dietcare/SamplePlan';
 import {
   getDietCareProfile, saveDietCareProfile, startDietCareTrial, generateDietCarePlan,
   getLatestDietCarePlan, changeDietCareMeal, trackDietCareDay, getDietCareProgress,
-  getDietCareMembership, createDietCareMembershipOrder, verifyDietCareMembership,
+  getDietCareMembership, createDietCareMembershipOrder, verifyDietCareMembership, cancelDietCareMembership,
   getDietCarePendingReviews, reviewDietCarePlan, rateDietCarePlan, runDietCareSafetyCheck,
   getDietCarePromotions, getDietCareFoods, sendDietCareFeedback, getMyDietCareFeedback,
   submitDietCareComplaint, getMyDietCareComplaints,
@@ -67,6 +67,28 @@ const dateKey = d => {
 };
 const todayKey = () => dateKey(new Date());
 const sortByDateDesc = arr => [...(arr || [])].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+async function loadRazorpayCheckout() {
+  if (typeof window === 'undefined') return false;
+  if (window.Razorpay) return true;
+
+  let script = document.querySelector('script[data-razorpay-checkout]');
+  if (!script) {
+    script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.dataset.razorpayCheckout = 'true';
+    document.body.appendChild(script);
+  }
+
+  return new Promise(resolve => {
+    const finish = () => resolve(Boolean(window.Razorpay));
+    script.addEventListener('load', finish, { once: true });
+    script.addEventListener('error', () => resolve(false), { once: true });
+    // Covers a script that finished loading between the first check and listener setup.
+    if (window.Razorpay) resolve(true);
+  });
+}
 const buildFinalProfile = profile => {
   const extra = String(profile._otherConditions || '').split(',').map(x => x.trim()).filter(Boolean);
   return { ...profile, conditions: [...(profile.conditions || []), ...extra] };
@@ -329,7 +351,7 @@ export default function DietCare() {
     }, { rootMargin: '-40% 0px -55% 0px', threshold: 0 });
     Object.keys(map).forEach(id => { const el = document.getElementById(id); if (el) obs.observe(el); });
     return () => obs.disconnect();
-  }, [plan, adminMode]);
+  }, [plan, adminMode, groceryList]);
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
 
@@ -350,7 +372,9 @@ export default function DietCare() {
     if (promo.status === 'fulfilled') setPromotions(promo.value.data?.data || []);
     if (plansRes.status === 'fulfilled') setPlans(plansRes.value.data?.data || []);
     if (consRes.status === 'fulfilled') setConsultations(consRes.value.data?.data || []);
-    if (user.role === 'admin') setAdminMode(true);
+    if (['admin', 'dietitian', 'nutritionist', 'doctor', 'clinical_nutrition_professional'].includes(user.role)) {
+      setAdminMode(true);
+    }
 
     if (latest.status === 'fulfilled' && latest.value.data?.data?._id) {
       getDietCareGroceryList(latest.value.data.data._id)
@@ -407,6 +431,18 @@ export default function DietCare() {
       await load();
     } catch (e) { setMessage(e.response?.data?.message || 'Could not start trial.'); }
     finally { setLoading(false); }
+  };
+
+  const cancelMembership = async () => {
+    if (!membership?._id || !window.confirm('Cancel renewal at the end of the paid membership period? Your current access remains until expiry.')) return;
+    setLoading(true); setMessage('');
+    try {
+      const response = await cancelDietCareMembership(membership._id);
+      setMembership(response.data?.data || membership);
+      setMessage(response.data?.notice || 'Membership cancellation saved.');
+    } catch (error) {
+      setMessage(error.response?.data?.message || 'Membership cancellation could not be saved.');
+    } finally { setLoading(false); }
   };
 
   const runSafety = async () => {
@@ -739,6 +775,7 @@ export default function DietCare() {
                   waterLitres={waterLitres}
                   streak={streak}
                   trackedToday={trackedToday}
+                  trackedDay={trackedDates.has(activeDayKey)}
                   activeDayKey={activeDayKey}
                   onMealToggle={(mealIndex, checked) => onMealToggle(activeDayKey, mealIndex, checked)}
                   onWaterChange={setWaterLitres}
@@ -847,6 +884,12 @@ export default function DietCare() {
                   <div><div style={{ fontSize: 11, color: '#47765a', fontWeight: 800 }}>EXPIRES</div><b>{membership.expiresAt ? fmtDate(membership.expiresAt) : '—'}</b></div>
                 </div>
               )}
+              {membership?.status === 'active' && !membership?.cancelAtPeriodEnd && (
+                <button type="button" style={{ ...S.button, ...S.secondary, marginBottom: 14 }} onClick={cancelMembership} disabled={loading}>
+                  Cancel at period end
+                </button>
+              )}
+              {membership?.cancelAtPeriodEnd && <p style={S.muted}>Cancellation is scheduled. Your paid access remains until {membership.expiresAt ? fmtDate(membership.expiresAt) : 'the expiry date'}.</p>}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
                 {plans.length === 0 ? (
                   <div style={{ ...S.muted, padding: 16 }}>Loading membership plans…</div>
@@ -1110,6 +1153,8 @@ export default function DietCare() {
                         reason: consultReason
                       });
                       const d = r.data.data;
+                      const razorpayReady = await loadRazorpayCheckout();
+                      if (!razorpayReady) throw new Error('Razorpay checkout could not be loaded. Please try again.');
                       const rz = new window.Razorpay({
                         key: d.key_id,
                         amount: d.amount,

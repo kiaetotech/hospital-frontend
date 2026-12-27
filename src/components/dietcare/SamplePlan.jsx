@@ -56,8 +56,8 @@ export default function SamplePlan({ onStart }) {
       <span style={S.badge}>SAMPLE PLAN</span>
       <h2 style={S.title}>This is what a DietCare plan looks like</h2>
       <p style={S.sub}>
-        A 3-day snapshot — regional Indian meals, budget-aware, with macro targets tuned to your body.
-        Day 1 is fully visible. Days 2–3 unlock after you create your profile.
+        An illustrative 3-day meal preview using familiar Indian foods. It is not a personalised prescription and does not contain targets calculated from your profile.
+        Your own plan is generated only after profile validation and health-safety screening.
       </p>
 
       <div style={S.dayGrid}>

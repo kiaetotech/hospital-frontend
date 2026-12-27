@@ -134,6 +134,7 @@ import DietCareLanding from './pages/dietcare/DietCareLanding';
 import DietCareConsultations from './pages/dietcare/DietCareConsultations';
 import DietCareNutritionistDashboard from './pages/dietcare/DietCareNutritionistDashboard';
 import DietCareReviewerDashboard from './pages/dietcare/DietCareReviewerDashboard';
+import DietCareAdvanced from './pages/dietcare/DietCareAdvanced';
 import AdminDietCare from './pages/admin/AdminDietCare';
 // ============================================
 // ADMIN PANEL IMPORTS
@@ -458,6 +459,7 @@ function App() {
 	  <Route path="/dietcare/consultations" element={<DietCareConsultations />} />
 	  <Route path="/dietcare/nutritionist" element={<DietCareNutritionistDashboard />} />
 	  <Route path="/dietcare/reviewer" element={<DietCareReviewerDashboard />} />
+	  <Route path="/dietcare/advanced" element={<DietCareAdvanced />} />
 
           {/* ADMIN PANEL */}
           <Route path="/admin/login" element={<AdminLogin />} />

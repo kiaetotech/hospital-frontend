@@ -1,0 +1,18 @@
+
+.dcv2{max-width:1040px;margin:0 auto;padding:24px;color:#18212b}
+.dcv2 header{margin-bottom:18px}.dcv2 h1{font-size:1.8rem}.dcv2 section,.dcv2 article{border:1px solid #d8dee5;border-radius:12px;padding:16px;margin:16px 0}
+.dcv2-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.dcv2 button{border:0;border-radius:8px;padding:9px 13px;background:#176b52;color:white;cursor:pointer}.dcv2 button.active{background:#0c4434}
+.dcv2 input:not([type=checkbox]):not([type=file]),.dcv2 textarea,.dcv2 select{padding:10px;border:1px solid #aeb8c2;border-radius:8px;margin:5px;max-width:100%}.dcv2 textarea{display:block;width:100%;min-height:90px}
+.dcv2 form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.dcv2 pre{white-space:pre-wrap;overflow-wrap:anywhere}.dcv2-error{color:#9b1c1c}.dcv2-notice{color:#176b52}.dcv2-list{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+
+/* Consolidated styles from the former v2/dietcare-v2.css */
+.dietcare-v2-page{max-width:960px;margin:0 auto;padding:24px;color:#17212b}
+.dietcare-v2-page h1{font-size:1.8rem;margin:0 0 12px}
+.dietcare-v2-page section,.dietcare-v2-page article{border:1px solid #d8dee5;border-radius:12px;padding:16px;margin:16px 0}
+.dietcare-v2-page form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0}
+.dietcare-v2-page input:not([type=checkbox]):not([type=file]),.dietcare-v2-page textarea{padding:10px;border:1px solid #aeb8c2;border-radius:8px;min-width:220px;max-width:100%}
+.dietcare-v2-page textarea{display:block;width:100%;min-height:90px}
+.dietcare-v2-page button{padding:9px 14px;border:0;border-radius:8px;background:#176b52;color:white;cursor:pointer}
+.dietcare-v2-page button:disabled{opacity:.55;cursor:not-allowed}
+.dietcare-v2-page li{margin:8px 0}
+.dietcare-v2-page pre{white-space:pre-wrap;overflow-wrap:anywhere}

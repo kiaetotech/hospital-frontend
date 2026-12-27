@@ -309,6 +309,7 @@ export default function DietCareLanding() {
   const [plans, setPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState('');
+  const [trialConfig, setTrialConfig] = useState(null);
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
   const isLoggedIn = Boolean(user?.name || user?.email || user?.role);
 
@@ -319,6 +320,7 @@ export default function DietCareLanding() {
         const r = await getDietCarePlans();
         const list = r?.data?.data ?? r?.data ?? [];
         if (!alive) return;
+        setTrialConfig(r?.data?.trial || null);
         const normalised = (Array.isArray(list) ? list : [])
           .filter(p => p && p.active !== false)
           .map(p => ({
@@ -373,9 +375,9 @@ export default function DietCareLanding() {
 
         <div className="dc-header-actions">
           {isLoggedIn ? (
-            <Link to="/dietcare/dashboard" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
-  	     Go to DietCare
-	   </Link>
+            <Link to="/dietcare" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
+              Go to DietCare
+            </Link>
           ) : (
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-login">Login</Link>
@@ -398,7 +400,7 @@ export default function DietCareLanding() {
           </p>
           <div className="dc-actions">
             <Link to="/register" onClick={() => setMenuOpen(false)} className="dc-button" data-cta="hero-register">Create My Meal Plan →</Link>
-            <Link to="/register?trial=1" onClick={() => setMenuOpen(false)} className="dc-button dc-button-trial" data-cta="hero-trial">Start 3-day free trial</Link>
+            <Link to={trialConfig?.enabled ? '/register?trial=1' : '/register'} onClick={() => setMenuOpen(false)} className="dc-button dc-button-trial" data-cta="hero-trial">{trialConfig?.enabled ? `Start ${trialConfig.durationDays}-day free trial` : 'Create your account'}</Link>
           </div>
           <div className="dc-trust-points">
             <span>✓ Indian food focused</span>
@@ -406,7 +408,7 @@ export default function DietCareLanding() {
             <span>✓ Safety screening first</span>
           </div>
           <div className="dc-stats">
-            <div className="dc-stat"><b>3-day</b><span>Free trial</span></div>
+            <div className="dc-stat"><b>{trialConfig?.enabled ? `${trialConfig.durationDays}-day` : 'Flexible'}</b><span>{trialConfig?.enabled ? 'Free trial' : 'Membership'}</span></div>
             <div className="dc-stat"><b>Indian</b><span>Food-first planning</span></div>
             <div className="dc-stat"><b>Safety</b><span>Screened before planning</span></div>
           </div>
@@ -685,7 +687,7 @@ export default function DietCareLanding() {
         <div className="dc-cta-reassure">
           <span>No card required for trial</span>
           <span>Cancel anytime</span>
-          <span>3-day free trial</span>
+          {trialConfig?.enabled && <span>{trialConfig.durationDays}-day free trial</span>}
         </div>
       </section>
 
