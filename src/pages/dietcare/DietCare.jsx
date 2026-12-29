@@ -14,6 +14,7 @@ import {
   cancelDietCareConsultation, rateDietCareConsultation, getDietCareGroceryList
 } from '../../services/api';
 import { FoodScanner, NutritionCoach, VoiceMealLogger, ProgressInsights, FamilyProfiles, CorporateEmployeeEnrollment, ClinicalNutritionHub } from './v2/DietCareV2Features';
+import FaceFingerScan from './v2/FaceFingerScan';
 import './dietcare-v2.css';
 
 const initial = {
@@ -718,6 +719,7 @@ export default function DietCare() {
                 ['meal-planner','▦','Meal Planner'],
                 ['food-explorer','◉','Food Explorer'],
                 ['ai-scanner','📷','AI Food Scanner'],
+		['scan','📸','Weekly Health Scan'],
                 ['ai-coach','🤖','AI Coach'],
                 ['voice-logging','🎙️','Voice Logging'],
                 ['grocery','🛒','Grocery List'],
@@ -1384,6 +1386,7 @@ export default function DietCare() {
 
 	
             {activeSection === 'ai-scanner' && <FoodScanner />}
+	    {activeSection === 'scan' && <FaceFingerScan />}
             {activeSection === 'ai-coach' && <NutritionCoach />}
             {activeSection === 'voice-logging' && <VoiceMealLogger />}
             {activeSection === 'progress-insights' && <ProgressInsights />}

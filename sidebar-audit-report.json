@@ -1,0 +1,558 @@
+[
+  {
+    "label": "Dashboard",
+    "raw": "/admin/command-center",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Classic Dashboard",
+    "raw": "/admin",
+    "status": null,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "nav: page.goto: Timeout 20000ms exceeded.\nCall log:\n\u001b[2m  - navigating to \"https://hospital-frontend-kiaeto.vercel.app/admin\""
+    ],
+    "badXhr": []
+  },
+  {
+    "label": "Users",
+    "raw": "/admin/users?type=patient",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/admin/users/stats"
+    ]
+  },
+  {
+    "label": "Providers",
+    "raw": "/admin/users?type=provider",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/admin/users/stats"
+    ]
+  },
+  {
+    "label": "Corporate Users",
+    "raw": "/admin/users?type=corporate",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/admin/users/stats"
+    ]
+  },
+  {
+    "label": "All Users",
+    "raw": "/admin/users",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/admin/users/stats"
+    ]
+  },
+  {
+    "label": "Services",
+    "raw": "/admin/hospitals",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/hospitals/admin/stats"
+    ]
+  },
+  {
+    "label": "Ambulance",
+    "raw": "/admin/ambulance",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Online Doctor",
+    "raw": "/admin/online-doctor",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Diagnostics",
+    "raw": "/admin/diagnostics",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()",
+      "console: Failed to load data: AxiosError: Request failed with status code 404\n    at He (https://hospital-frontend-kiaeto.vercel.app/static/js/main.0986648b.js:2:222769)"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/diagnostics/admin/stats"
+    ]
+  },
+  {
+    "label": "Ayurveda",
+    "raw": "/admin/ayurveda",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Homeopathy",
+    "raw": "/admin/homeopathy",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Mental Health",
+    "raw": "/admin/mentalhealth",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Caregivers",
+    "raw": "/admin/caregivers",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Insurance",
+    "raw": "/admin/insurance",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Health EMI / Loan",
+    "raw": "/admin/loan-hub",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Corporate Health",
+    "raw": "/admin/corporate",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "DietCare",
+    "raw": "/admin/dietcare",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Finance",
+    "raw": "/admin/taxes?tab=commission",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "GST Rules",
+    "raw": "/admin/taxes?tab=gst",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "TDS Rules",
+    "raw": "/admin/taxes?tab=tds",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Discounts",
+    "raw": "/admin/taxes?tab=discounts",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Payouts",
+    "raw": "/admin/settlements/bulk-pay",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Settlements",
+    "raw": "/admin/settlements",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Finance Overview",
+    "raw": "/admin/finance",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "badXhr": [
+      "404 GET https://hospital-backend-ilhi.onrender.com/api/ayurveda/admin/stats"
+    ]
+  },
+  {
+    "label": "Analytics",
+    "raw": "/admin/reports/tag-wise",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "State-wise",
+    "raw": "/admin/reports/state-wise",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "City-wise",
+    "raw": "/admin/reports/city-wise",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Provider-wise",
+    "raw": "/admin/reports/provider-wise",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Conversion",
+    "raw": "/admin/reports/conversion",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "AI",
+    "raw": "/ai-control-center",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "badXhr": [
+      "401 GET https://hospital-backend-ilhi.onrender.com/api/ai/agents"
+    ]
+  },
+  {
+    "label": "Agents",
+    "raw": "/ai-control-center?view=agents",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "badXhr": [
+      "401 GET https://hospital-backend-ilhi.onrender.com/api/ai/agents"
+    ]
+  },
+  {
+    "label": "Alerts",
+    "raw": "/ai-control-center?view=alerts",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "badXhr": [
+      "401 GET https://hospital-backend-ilhi.onrender.com/api/ai/agents"
+    ]
+  },
+  {
+    "label": "Human Queue",
+    "raw": "/ai-control-center?view=queue",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "badXhr": [
+      "401 GET https://hospital-backend-ilhi.onrender.com/api/ai/agents"
+    ]
+  },
+  {
+    "label": "Audit Log",
+    "raw": "/ai-control-center?view=audit",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 401 ()"
+    ],
+    "badXhr": [
+      "401 GET https://hospital-backend-ilhi.onrender.com/api/ai/agents"
+    ]
+  },
+  {
+    "label": "Operations",
+    "raw": "/admin/operations?tab=bookings",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Complaints",
+    "raw": "/admin/operations?tab=complaints",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Reviews",
+    "raw": "/admin/operations?tab=reviews",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Cancellations",
+    "raw": "/admin/operations?tab=cancellations",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Verification Queue",
+    "raw": "/admin/verification-queue",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Pending Refunds",
+    "raw": "/admin/refunds/pending",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Audit Log",
+    "raw": "/admin/audit-log",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Featured Providers",
+    "raw": "/admin/featured",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Campaigns",
+    "raw": "/admin/campaigns",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Reports",
+    "raw": "/admin/reports",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Financial",
+    "raw": "/admin/reports/financial",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Scheduled Reports",
+    "raw": "/admin/reports/scheduled",
+    "status": 200,
+    "isBlank": true,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Settings",
+    "raw": "/admin/upload",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "Trust & Safety",
+    "raw": "/admin/incidents",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  },
+  {
+    "label": "SOS Alerts",
+    "raw": "/admin/sos",
+    "status": 200,
+    "isBlank": false,
+    "onLogin": false,
+    "has404": false,
+    "errors": [],
+    "badXhr": []
+  }
+]
