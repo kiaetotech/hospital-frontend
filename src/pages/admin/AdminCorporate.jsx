@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import api from '../../services/api';
 
 const AdminCorporate = () => {
   const navigate = useNavigate();
@@ -21,14 +21,11 @@ const AdminCorporate = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('adminToken');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      
       if (tab === 'pending') {
-        const res = await axios.get('/api/corporate/admin/pending', config);
+        const res = await api.get('/corporate/admin/pending');
         setPendingPlans(res.data.data || []);
       } else {
-        const res = await axios.get('/api/corporate/admin/all', config);
+        const res = await api.get('/corporate/admin/all');
         setAllPlans(res.data.data || []);
       }
     } catch (error) {
@@ -40,14 +37,11 @@ const AdminCorporate = () => {
 
   const verifyPlan = async (id, status) => {
     try {
-      const token = localStorage.getItem('adminToken');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      
-      await axios.put(`/api/corporate/admin/verify/${id}`, { status }, config);
+      await api.put(`/corporate/admin/verify/${id}`, { status });
       alert(`✅ Plan ${status}!`);
       loadData();
     } catch (error) {
-      alert('❌ Failed to verify plan: ' + error.message);
+      alert('❌ Failed to verify plan: ' + (error.response?.data?.message || error.message));
     }
   };
 
