@@ -486,6 +486,7 @@ function App() {
 	  <Route path="/admin/verification-queue" element={<AdminVerificationQueue />} />
 	  <Route path="/admin/audit-log" element={<AdminAuditLog />} />
 	  <Route path="/admin/refunds/pending" element={<AdminPendingRefunds />} />
+	  <Route path="/admin/settlements" element={<AdminBulkSettlementPay />} />
    	  <Route path="/admin/settlements/bulk-pay" element={<AdminBulkSettlementPay />} />
           <Route path="/admin/insurance-claims" element={<AdminInsuranceClaims />} />
 	  <Route path="/admin/insurance" element={<InsuranceAdminPanel />} />
@@ -494,7 +495,7 @@ function App() {
           <Route path="/admin/online-doctor" element={<AdminOnlineDoctor />} />
           <Route path="/admin/loan-hub" element={<AdminLoanHub />} />
           <Route path="/admin/loan" element={<AdminLoanHub />} />
-	
+	  	
           {/* INSURANCE TAG — P2.1 Marketplace UI */}
 	  <Route path="/insurance" element={<InsuranceMarketplaceHub />} />
 	  <Route path="/insurance/search" element={<InsuranceMarketplaceSearch />} />

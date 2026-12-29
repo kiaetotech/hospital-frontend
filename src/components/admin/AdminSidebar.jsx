@@ -16,7 +16,7 @@ const SECTIONS = [
     icon: FaHome,
     items: [
       { label: 'Command Center', path: '/admin/command-center' },
-      { label: 'Live Operations', path: '/admin/live' },
+      { label: 'Live Operations', path: '/admin/command-center' },
       { label: 'Classic Dashboard', path: '/admin' },
     ],
   },
@@ -45,7 +45,7 @@ const SECTIONS = [
       { label: 'Mental Health', path: '/admin/mentalhealth', icon: FaBrain },
       { label: 'Caregivers', path: '/admin/caregivers', icon: FaHome2 },
       { label: 'Insurance', path: '/admin/insurance', icon: FaShieldAlt },
-      { label: 'Health EMI / Loan', path: '/admin/lenders', icon: FaCreditCard },
+      { label: 'Health EMI / Loan', path: '/admin/loan-hub', icon: FaCreditCard },
       { label: 'Corporate Health', path: '/admin/corporate', icon: FaBuilding },
       { label: 'DietCare', path: '/admin/dietcare', icon: FaHospital },
     ],
@@ -59,8 +59,8 @@ const SECTIONS = [
       { label: 'GST Rules', path: '/admin/taxes?tab=gst' },
       { label: 'TDS Rules', path: '/admin/taxes?tab=tds' },
       { label: 'Discounts', path: '/admin/taxes?tab=discounts' },
-      { label: 'Payouts', path: '/admin/payouts' },
-      { label: 'Settlements', path: '/admin/ayurveda' },
+      { label: 'Payouts', path: '/admin/settlements/bulk-pay' },
+      { label: 'Settlements', path: '/admin/settlements' },
       { label: 'Finance Overview', path: '/admin/finance' },
     ],
   },
@@ -130,8 +130,8 @@ const SECTIONS = [
     label: 'Settings',
     icon: FaCog,
     items: [
-      { label: 'Platform Settings', path: '/admin/settings' },
       { label: 'Bulk Upload', path: '/admin/upload' },
+    ],
     ],
   },
   {
