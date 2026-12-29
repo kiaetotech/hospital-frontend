@@ -125,13 +125,12 @@ const SECTIONS = [
       { label: 'Scheduled Reports', path: '/admin/reports/scheduled', disabled: true },
     ],
   },
-  {
+    {
     key: 'settings',
     label: 'Settings',
     icon: FaCog,
     items: [
       { label: 'Bulk Upload', path: '/admin/upload' },
-    ],
     ],
   },
   {
