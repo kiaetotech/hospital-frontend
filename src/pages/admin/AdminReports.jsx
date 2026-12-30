@@ -1,20 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
+import { periodToReportRange } from '../../utils/periodRange';
 
 const TABS = [
-  { key: 'overview',   label: 'Overview',    path: '/admin/reports' },
-  { key: 'by-tag',     label: 'Tag-wise',    path: '/admin/reports/tag-wise' },
-  { key: 'by-state',   label: 'State-wise',  path: '/admin/reports/state-wise' },
-  { key: 'by-city',    label: 'City-wise',   path: '/admin/reports/city-wise' },
+  { key: 'overview',    label: 'Overview',    path: '/admin/reports' },
+  { key: 'by-tag',      label: 'Tag-wise',    path: '/admin/reports/tag-wise' },
+  { key: 'by-state',    label: 'State-wise',  path: '/admin/reports/state-wise' },
+  { key: 'by-city',     label: 'City-wise',   path: '/admin/reports/city-wise' },
   { key: 'by-provider', label: 'Provider-wise', path: '/admin/reports/provider-wise' },
-];
-
-const RANGES = [
-  { key: '7d',  label: 'Last 7 days' },
-  { key: '30d', label: 'Last 30 days' },
-  { key: '90d', label: 'Last 90 days' },
-  { key: 'all', label: 'All time' },
 ];
 
 const fmtNum = (n) => new Intl.NumberFormat('en-IN').format(Math.round(Number(n) || 0));
@@ -27,11 +21,17 @@ const td = { padding: '10px', borderBottom: '1px solid #f1f5f9', fontSize: '0.9r
 const AdminReports = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const path = location.pathname;
   const activeTab = TABS.find((t) => path === t.path || path.startsWith(t.path + '/'))?.key || 'overview';
 
-  const [range, setRange] = useState('30d');
+  const state = searchParams.get('state') || 'All States';
+  const city = searchParams.get('city') || 'All Cities';
+  const tag = searchParams.get('tag') || 'all';
+  const period = searchParams.get('period') || '30d';
+  const range = periodToReportRange(period);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [data, setData] = useState(null);
@@ -42,11 +42,15 @@ const AdminReports = () => {
     setError('');
     setData(null);
 
-    const endpoint = activeTab === 'overview'
-      ? `/admin/reports/overview?range=${range}`
-      : activeTab === 'by-provider'
-        ? `/admin/reports/by-provider?range=${range}&limit=50`
-        : `/admin/reports/${activeTab}?range=${range}`;
+    const qs = new URLSearchParams();
+    qs.set('range', range);
+    if (state !== 'All States') qs.set('state', state);
+    if (city !== 'All Cities') qs.set('city', city);
+    if (tag !== 'all') qs.set('tag', tag);
+
+    const endpoint = activeTab === 'by-provider'
+      ? `/admin/reports/by-provider?${qs.toString()}&limit=50`
+      : `/admin/reports/${activeTab}?${qs.toString()}`;
 
     api.get(endpoint)
       .then((res) => { if (mounted) setData(res.data?.data || null); })
@@ -54,9 +58,7 @@ const AdminReports = () => {
       .finally(() => { if (mounted) setLoading(false); });
 
     return () => { mounted = false; };
-  }, [activeTab, range]);
-
-  const goTab = (t) => navigate(t.path + (range !== '30d' ? '' : ''));
+  }, [activeTab, range, state, city, tag]);
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem' }}>
@@ -68,7 +70,7 @@ const AdminReports = () => {
       {/* Tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
         {TABS.map((t) => (
-          <button key={t.key} onClick={() => goTab(t)}
+          <button key={t.key} onClick={() => navigate(t.path)}
             style={{
               padding: '0.5rem 1.25rem', borderRadius: '8px', cursor: 'pointer', fontWeight: activeTab === t.key ? 'bold' : 'normal',
               backgroundColor: activeTab === t.key ? '#2563eb' : 'transparent',
@@ -80,20 +82,9 @@ const AdminReports = () => {
         ))}
       </div>
 
-      {/* Range selector */}
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.5rem', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.85rem', color: '#6b7280' }}>Range:</span>
-        {RANGES.map((r) => (
-          <button key={r.key} onClick={() => setRange(r.key)}
-            style={{
-              padding: '0.35rem 0.9rem', borderRadius: '999px', cursor: 'pointer', fontSize: '0.8rem',
-              backgroundColor: range === r.key ? '#10b981' : '#f3f4f6',
-              color: range === r.key ? 'white' : '#374151',
-              border: 'none',
-            }}>
-            {r.label}
-          </button>
-        ))}
+      {/* Active filter summary (driven by top bar) */}
+      <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: '1.5rem' }}>
+        Range: <strong>{range}</strong> · Tag: <strong>{tag}</strong> · State: <strong>{state}</strong> · City: <strong>{city}</strong>
       </div>
 
       {loading && <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>Loading…</div>}
@@ -128,85 +119,56 @@ const AdminReports = () => {
       )}
 
       {!loading && !error && data && activeTab === 'by-tag' && (
-        <div style={{ overflowX: 'auto', background: 'white', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>Service Tag</th><th style={th}>Bookings</th><th style={th}>Revenue</th><th style={th}>Avg Value</th><th style={th}>Cancelled</th></tr></thead>
-            <tbody>
-              {(data.rows || []).length === 0 ? <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9ca3af' }}>No data for this range</td></tr> :
-                data.rows.map((r, i) => (
-                  <tr key={i}>
-                    <td style={{ ...td, fontWeight: 'bold', textTransform: 'capitalize' }}>{r.tag}</td>
-                    <td style={td}>{fmtNum(r.bookings)}</td>
-                    <td style={td}>{fmtCur(r.revenue)}</td>
-                    <td style={td}>{fmtCur(r.avgValue)}</td>
-                    <td style={{ ...td, color: r.cancelled > 0 ? '#dc2626' : '#6b7280' }}>{fmtNum(r.cancelled)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <Table headers={['Service Tag', 'Bookings', 'Revenue', 'Avg Value', 'Cancelled']}
+          rows={(data.rows || []).map((r) => [
+            <b style={{ textTransform: 'capitalize' }}>{r.tag}</b>, fmtNum(r.bookings), fmtCur(r.revenue), fmtCur(r.avgValue),
+            <span style={{ color: r.cancelled > 0 ? '#dc2626' : '#6b7280' }}>{fmtNum(r.cancelled)}</span>,
+          ])} empty="No data for this range" />
       )}
 
       {!loading && !error && data && activeTab === 'by-state' && (
         <div>
-          <div style={{ overflowX: 'auto', background: 'white', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr><th style={th}>State</th><th style={th}>Bookings</th><th style={th}>Revenue</th></tr></thead>
-              <tbody>
-                {(data.rows || []).length === 0 ? <tr><td colSpan={3} style={{ ...td, textAlign: 'center', color: '#9ca3af' }}>No data for this range</td></tr> :
-                  data.rows.map((r, i) => (
-                    <tr key={i}>
-                      <td style={{ ...td, fontWeight: 'bold', textTransform: 'capitalize' }}>{r.state}</td>
-                      <td style={td}>{fmtNum(r.bookings)}</td>
-                      <td style={td}>{fmtCur(r.revenue)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          <Table headers={['State', 'Bookings', 'Revenue']}
+            rows={(data.rows || []).map((r) => [
+              <b style={{ textTransform: 'capitalize' }}>{r.state}</b>, fmtNum(r.bookings), fmtCur(r.revenue),
+            ])} empty="No data for this range" />
           {data.note && <p style={{ fontSize: '0.75rem', color: '#9ca3af', marginTop: '0.75rem' }}>ℹ️ {data.note}</p>}
         </div>
       )}
 
       {!loading && !error && data && activeTab === 'by-city' && (
-        <div style={{ overflowX: 'auto', background: 'white', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>City</th><th style={th}>Bookings</th><th style={th}>Revenue</th></tr></thead>
-            <tbody>
-              {(data.rows || []).length === 0 ? <tr><td colSpan={3} style={{ ...td, textAlign: 'center', color: '#9ca3af' }}>No data for this range</td></tr> :
-                data.rows.map((r, i) => (
-                  <tr key={i}>
-                    <td style={{ ...td, fontWeight: 'bold', textTransform: 'capitalize' }}>{r.city}</td>
-                    <td style={td}>{fmtNum(r.bookings)}</td>
-                    <td style={td}>{fmtCur(r.revenue)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <Table headers={['City', 'Bookings', 'Revenue']}
+          rows={(data.rows || []).map((r) => [
+            <b style={{ textTransform: 'capitalize' }}>{r.city}</b>, fmtNum(r.bookings), fmtCur(r.revenue),
+          ])} empty="No data for this range" />
       )}
 
       {!loading && !error && data && activeTab === 'by-provider' && (
-        <div style={{ overflowX: 'auto', background: 'white', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead><tr><th style={th}>Provider</th><th style={th}>Type</th><th style={th}>Bookings</th><th style={th}>Revenue</th><th style={th}>Avg Value</th></tr></thead>
-            <tbody>
-              {(data.rows || []).length === 0 ? <tr><td colSpan={5} style={{ ...td, textAlign: 'center', color: '#9ca3af' }}>No provider data for this range (bookings must carry providerId)</td></tr> :
-                data.rows.map((r, i) => (
-                  <tr key={i}>
-                    <td style={{ ...td, fontWeight: 'bold' }}>{r.name}</td>
-                    <td style={{ ...td, textTransform: 'capitalize' }}>{r.type}</td>
-                    <td style={td}>{fmtNum(r.bookings)}</td>
-                    <td style={td}>{fmtCur(r.revenue)}</td>
-                    <td style={td}>{fmtCur(r.avgValue)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <Table headers={['Provider', 'Type', 'Bookings', 'Revenue', 'Avg Value']}
+          rows={(data.rows || []).map((r) => [
+            <b>{r.name}</b>, <span style={{ textTransform: 'capitalize' }}>{r.type}</span>,
+            fmtNum(r.bookings), fmtCur(r.revenue), fmtCur(r.avgValue),
+          ])} empty="No provider data for this range (bookings must carry providerId)" />
       )}
     </div>
   );
 };
+
+function Table({ headers, rows, empty }) {
+  return (
+    <div style={{ overflowX: 'auto', background: 'white', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead><tr>{headers.map((h, i) => <th key={i} style={th}>{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.length === 0
+            ? <tr><td colSpan={headers.length} style={{ ...td, textAlign: 'center', color: '#9ca3af' }}>{empty}</td></tr>
+            : rows.map((cells, i) => (
+                <tr key={i}>{cells.map((c, j) => <td key={j} style={td}>{c}</td>)}</tr>
+              ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default AdminReports;

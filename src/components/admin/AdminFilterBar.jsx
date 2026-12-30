@@ -1,35 +1,29 @@
 // src/components/admin/AdminFilterBar.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { FaFilter, FaRedo } from 'react-icons/fa';
+import api from '../../services/api';
 
-const STATES = [
-  'All States',
-  'Maharashtra', 'Delhi', 'Karnataka', 'Gujarat', 'Telangana',
-  'Tamil Nadu', 'Uttar Pradesh', 'West Bengal', 'Rajasthan',
-  'Madhya Pradesh', 'Punjab', 'Haryana', 'Kerala', 'Bihar',
-];
+const DEFAULT_STATES = ['All States'];
+const DEFAULT_CITIES = ['All Cities'];
+const DEFAULT_TAGS = [{ value: 'all', label: 'All Tags' }];
 
-const CITIES = [
-  'All Cities',
-  'Mumbai', 'Nagpur', 'Pune', 'Delhi', 'Bengaluru', 'Hyderabad',
-  'Chennai', 'Ahmedabad', 'Kolkata', 'Jaipur', 'Lucknow', 'Indore',
-];
-
-const TAGS = [
-  { value: 'all', label: 'All Tags' },
-  { value: 'hospitals', label: 'Hospitals' },
-  { value: 'ambulance', label: 'Ambulance' },
-  { value: 'doctor', label: 'Online Doctor' },
-  { value: 'diagnostics', label: 'Diagnostics' },
-  { value: 'ayurveda', label: 'Ayurveda' },
-  { value: 'homeopathy', label: 'Homeopathy' },
-  { value: 'mental', label: 'Mental Health' },
-  { value: 'homecare', label: 'Caregivers' },
-  { value: 'insurance', label: 'Insurance' },
-  { value: 'loan', label: 'Health EMI / Loan' },
-  { value: 'corporate', label: 'Corporate Health' },
-  { value: 'dietcare', label: 'DietCare', disabled: true },
-];
+// Friendly display labels for normalized tags (matches backend reportNormalizeTag values)
+const TAG_LABELS = {
+  ambulance: 'Ambulance',
+  hospital: 'Hospitals',
+  insurance: 'Insurance',
+  ayurveda: 'Ayurveda',
+  homeopathy: 'Homeopathy',
+  diagnostics: 'Diagnostics',
+  online_doctor: 'Online Doctor',
+  caregiver: 'Caregivers',
+  mental_health: 'Mental Health',
+  dietcare: 'DietCare',
+  corporate: 'Corporate Health',
+  loan: 'Health EMI / Loan',
+  other: 'Other',
+};
 
 const PERIODS = [
   { value: 'today', label: 'Today' },
@@ -40,37 +34,51 @@ const PERIODS = [
   { value: 'fy', label: 'Financial Year' },
 ];
 
-const AdminFilterBar = ({ filters, onChange }) => {
-  const [localFilters, setLocalFilters] = useState({
-    scope: 'PAN INDIA',
-    state: 'All States',
-    city: 'All Cities',
-    tag: 'all',
-    period: '30d',
-  });
+const AdminFilterBar = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Sync from parent if provided
+  const [states, setStates] = useState(DEFAULT_STATES);
+  const [cities, setCities] = useState(DEFAULT_CITIES);
+  const [tags, setTags] = useState(DEFAULT_TAGS);
+
+  const state = searchParams.get('state') || 'All States';
+  const city = searchParams.get('city') || 'All Cities';
+  const tag = searchParams.get('tag') || 'all';
+  const period = searchParams.get('period') || '30d';
+
   useEffect(() => {
-    if (filters) setLocalFilters((prev) => ({ ...prev, ...filters }));
-  }, [filters]);
+    let mounted = true;
+    api.get('/admin/reports/filters')
+      .then((res) => {
+        if (!mounted) return;
+        const d = res.data?.data || {};
+        if (Array.isArray(d.states) && d.states.length) {
+          // Title-case display while keeping raw value
+          setStates(['All States', ...d.states]);
+        }
+        if (Array.isArray(d.cities) && d.cities.length) {
+          setCities(['All Cities', ...d.cities]);
+        }
+        if (Array.isArray(d.tags) && d.tags.length) {
+          setTags([
+            { value: 'all', label: 'All Tags' },
+            ...d.tags.map((t) => ({ value: t, label: TAG_LABELS[t] || (t.charAt(0).toUpperCase() + t.slice(1)) })),
+          ]);
+        }
+      })
+      .catch(() => { /* keep fallbacks */ });
+    return () => { mounted = false; };
+  }, []);
 
   const update = (key, value) => {
-    const next = { ...localFilters, [key]: value };
-    setLocalFilters(next);
-    if (typeof onChange === 'function') onChange(next);
+    const next = new URLSearchParams(searchParams);
+    const defaults = { state: 'All States', city: 'All Cities', tag: 'all', period: '30d' };
+    if (defaults[key] === value) next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
   };
 
-  const reset = () => {
-    const def = {
-      scope: 'PAN INDIA',
-      state: 'All States',
-      city: 'All Cities',
-      tag: 'all',
-      period: '30d',
-    };
-    setLocalFilters(def);
-    if (typeof onChange === 'function') onChange(def);
-  };
+  const reset = () => setSearchParams({}, { replace: true });
 
   return (
     <div style={{
@@ -89,39 +97,19 @@ const AdminFilterBar = ({ filters, onChange }) => {
         <FaFilter size={10} /> FILTERS
       </div>
 
-      <select
-        value={localFilters.state}
-        onChange={(e) => update('state', e.target.value)}
-        style={selectStyle}
-      >
-        {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+      <select value={state} onChange={(e) => update('state', e.target.value)} style={selectStyle}>
+        {states.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
 
-      <select
-        value={localFilters.city}
-        onChange={(e) => update('city', e.target.value)}
-        style={selectStyle}
-      >
-        {CITIES.map((c) => <option key={c} value={c}>{c}</option>)}
+      <select value={city} onChange={(e) => update('city', e.target.value)} style={selectStyle}>
+        {cities.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
 
-      <select
-        value={localFilters.tag}
-        onChange={(e) => update('tag', e.target.value)}
-        style={selectStyle}
-      >
-        {TAGS.map((t) => (
-          <option key={t.value} value={t.value} disabled={t.disabled}>
-            {t.label}{t.disabled ? ' (soon)' : ''}
-          </option>
-        ))}
+      <select value={tag} onChange={(e) => update('tag', e.target.value)} style={selectStyle}>
+        {tags.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
       </select>
 
-      <select
-        value={localFilters.period}
-        onChange={(e) => update('period', e.target.value)}
-        style={selectStyle}
-      >
+      <select value={period} onChange={(e) => update('period', e.target.value)} style={selectStyle}>
         {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
       </select>
 
