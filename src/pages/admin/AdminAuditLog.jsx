@@ -1,8 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import AdminLayout from '../../layouts/AdminLayout';
+import { periodToRange } from '../../utils/periodRange';
 
 const AdminAuditLog = () => {
+  const [searchParams] = useSearchParams();
+  const period = searchParams.get('period') || '30d';
+
   const [logs, setLogs] = useState([]);
   const [total, setTotal] = useState(0);
   const [filters, setFilters] = useState({ action: '', entityType: '', page: 1, limit: 50 });
@@ -14,6 +19,9 @@ const AdminAuditLog = () => {
       const params = new URLSearchParams();
       if (filters.action) params.set('action', filters.action);
       if (filters.entityType) params.set('entityType', filters.entityType);
+      const { from, to } = periodToRange(period);
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
       params.set('page', filters.page);
       params.set('limit', filters.limit);
       const res = await api.get(`/admin/audit-log?${params}`);
@@ -23,7 +31,7 @@ const AdminAuditLog = () => {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, [filters]);
+  useEffect(() => { load(); }, [filters, period]);
 
   return (
     <AdminLayout>
