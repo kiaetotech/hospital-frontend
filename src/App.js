@@ -167,6 +167,7 @@ import AdminVerificationQueue from './pages/admin/AdminVerificationQueue';
 import AdminAuditLog from './pages/admin/AdminAuditLog';
 import AdminPendingRefunds from './pages/admin/AdminPendingRefunds';
 import AdminBulkSettlementPay from './pages/admin/AdminBulkSettlementPay';
+import AdminReports from './pages/admin/AdminReports';
 import AdminInsuranceClaims from './pages/admin/AdminInsuranceClaims';
 import InsuranceAdminPanel from './pages/admin/InsuranceAdminPanel';
 import AdminOnlineDoctor from './pages/admin/AdminOnlineDoctor';
@@ -488,6 +489,11 @@ function App() {
 	  <Route path="/admin/refunds/pending" element={<AdminPendingRefunds />} />
 	  <Route path="/admin/settlements" element={<AdminBulkSettlementPay />} />
    	  <Route path="/admin/settlements/bulk-pay" element={<AdminBulkSettlementPay />} />
+	  <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="/admin/reports/tag-wise" element={<AdminReports />} />
+          <Route path="/admin/reports/state-wise" element={<AdminReports />} />
+          <Route path="/admin/reports/city-wise" element={<AdminReports />} />
+          <Route path="/admin/reports/provider-wise" element={<AdminReports />} />
           <Route path="/admin/insurance-claims" element={<AdminInsuranceClaims />} />
 	  <Route path="/admin/insurance" element={<InsuranceAdminPanel />} />
           <Route path="/admin/mentalhealth" element={<AdminMentalHealth />} />
