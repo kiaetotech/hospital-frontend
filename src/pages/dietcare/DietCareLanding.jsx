@@ -316,13 +316,23 @@ export default function DietCareLanding() {
   const [membership, setMembership] = useState(null);
   const [checkingMembership, setCheckingMembership] = useState(isLoggedIn);
 
-  useEffect(() => {
+    useEffect(() => {
     if (!isLoggedIn) { setCheckingMembership(false); return; }
     let alive = true;
-    getDietCareMembership()
-      .then(r => { if (alive) setMembership(r?.data?.data || null); })
-      .catch(() => {})
-      .finally(() => { if (alive) setCheckingMembership(false); });
+    let attempt = 0;
+    const run = async () => {
+      attempt += 1;
+      try {
+        const r = await getDietCareMembership();
+        if (alive) setMembership(r?.data?.data || null);
+        if (alive) setCheckingMembership(false);
+      } catch (e) {
+        if (!alive) return;
+        if (attempt < 3) setTimeout(() => { if (alive) run(); }, 2500);
+        else setCheckingMembership(false);
+      }
+    };
+    run();
     return () => { alive = false; };
   }, [isLoggedIn]);
 
@@ -333,9 +343,12 @@ export default function DietCareLanding() {
     if (active) navigate('/dietcare/dashboard', { replace: true });
   }, [isLoggedIn, checkingMembership, membership, navigate]);
 
-  useEffect(() => {
+    useEffect(() => {
     let alive = true;
-    (async () => {
+    let attempt = 0;
+
+    const run = async () => {
+      attempt += 1;
       try {
         const r = await getDietCarePlans();
         const list = r?.data?.data ?? r?.data ?? [];
@@ -352,14 +365,21 @@ export default function DietCareLanding() {
           }))
           .filter(p => p.key && Number.isFinite(p.amount) && p.amount > 0);
         setPlans(normalised);
+        setPlansError('');
         if (normalised.length === 0) setPlansError('Membership plans are not configured yet.');
+        setPlansLoading(false);
       } catch (e) {
         if (!alive) return;
-        setPlansError(e?.response?.data?.message || 'Could not load membership plans.');
-      } finally {
-        if (alive) setPlansLoading(false);
+        if (attempt < 3) {
+          setTimeout(() => { if (alive) run(); }, 2500);
+        } else {
+          setPlansError(e?.response?.data?.message || 'Could not load membership plans.');
+          setPlansLoading(false);
+        }
       }
-    })();
+    };
+
+    run();
     return () => { alive = false; };
   }, []);
 
