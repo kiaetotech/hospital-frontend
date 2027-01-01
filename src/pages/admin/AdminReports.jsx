@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
-import { periodToReportRange } from '../../utils/periodRange';
 
 const TABS = [
   { key: 'overview',    label: 'Overview',    path: '/admin/reports' },
@@ -11,31 +10,79 @@ const TABS = [
   { key: 'by-provider', label: 'Provider-wise', path: '/admin/reports/provider-wise' },
 ];
 
+const RANGES = [
+  { key: '7d',  label: 'Last 7 days' },
+  { key: '30d', label: 'Last 30 days' },
+  { key: '90d', label: 'Last 90 days' },
+  { key: 'all', label: 'All time' },
+];
+
+const TAG_LABELS = {
+  ambulance: 'Ambulance', hospital: 'Hospitals', insurance: 'Insurance',
+  ayurveda: 'Ayurveda', homeopathy: 'Homeopathy', diagnostics: 'Diagnostics',
+  online_doctor: 'Online Doctor', caregiver: 'Caregivers', mental_health: 'Mental Health',
+  dietcare: 'DietCare', corporate: 'Corporate Health', loan: 'Health EMI / Loan', other: 'Other',
+};
+
 const fmtNum = (n) => new Intl.NumberFormat('en-IN').format(Math.round(Number(n) || 0));
 const fmtCur = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(n) || 0);
 
 const card = { background: 'white', borderRadius: '12px', padding: '1.25rem', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', borderLeft: '4px solid #2563eb' };
 const th = { padding: '10px', textAlign: 'left', fontSize: '0.75rem', textTransform: 'uppercase', color: '#6b7280', borderBottom: '2px solid #e5e7eb' };
 const td = { padding: '10px', borderBottom: '1px solid #f1f5f9', fontSize: '0.9rem' };
+const ctrl = { padding: '7px 10px', borderRadius: 8, border: '1px solid #dce2ed', fontSize: 13, color: '#25304a', background: '#fff', minWidth: 130 };
 
 const AdminReports = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const path = location.pathname;
   const activeTab = TABS.find((t) => path === t.path || path.startsWith(t.path + '/'))?.key || 'overview';
 
-  const state = searchParams.get('state') || 'All States';
-  const city = searchParams.get('city') || 'All Cities';
-  const tag = searchParams.get('tag') || 'all';
-  const period = searchParams.get('period') || '30d';
-  const range = periodToReportRange(period);
+  // filters from URL
+  const range     = searchParams.get('range') || '30d';
+  const tag       = searchParams.get('tag') || 'all';
+  const state     = searchParams.get('state') || '';
+  const city      = searchParams.get('city') || '';
+  const providerId = searchParams.get('providerId') || '';
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [data, setData] = useState(null);
+  const [options, setOptions] = useState({ tags: [], states: [], cities: [], providers: [] });
+  const [providerQuery, setProviderQuery] = useState('');
 
+  // load filter options once
+  useEffect(() => {
+    api.get('/admin/reports/filters')
+      .then((res) => setOptions(res.data?.data || { tags: [], states: [], cities: [], providers: [] }))
+      .catch(() => {});
+  }, []);
+
+  // sync the provider search box with the URL when providerId is set from elsewhere
+  useEffect(() => {
+    if (providerId) {
+      const p = options.providers.find((x) => x._id === providerId);
+      if (p) setProviderQuery(p.name);
+    }
+  }, [providerId, options.providers]);
+
+  const setParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (!value || value === 'all' || value === 'All States' || value === 'All Cities') next.delete(key);
+    else next.set(key, value);
+    setSearchParams(next, { replace: true });
+  };
+
+  const resetFilters = () => {
+    const next = new URLSearchParams();
+    next.set('range', '30d');
+    setSearchParams(next, { replace: true });
+    setProviderQuery('');
+  };
+
+  // fetch current tab data when tab or any filter changes
   useEffect(() => {
     let mounted = true;
     setLoading(true);
@@ -44,9 +91,10 @@ const AdminReports = () => {
 
     const qs = new URLSearchParams();
     qs.set('range', range);
-    if (state !== 'All States') qs.set('state', state);
-    if (city !== 'All Cities') qs.set('city', city);
     if (tag !== 'all') qs.set('tag', tag);
+    if (state) qs.set('state', state);
+    if (city) qs.set('city', city);
+    if (providerId) qs.set('providerId', providerId);
 
     const endpoint = activeTab === 'by-provider'
       ? `/admin/reports/by-provider?${qs.toString()}&limit=50`
@@ -58,11 +106,26 @@ const AdminReports = () => {
       .finally(() => { if (mounted) setLoading(false); });
 
     return () => { mounted = false; };
-  }, [activeTab, range, state, city, tag]);
+  }, [activeTab, range, tag, state, city, providerId]);
+
+  // which filters show on which tab
+  const show = {
+    range:  true,
+    tag:    activeTab !== 'by-tag',     // Tag-wise tab already groups by tag
+    state:  activeTab !== 'by-state',   // State-wise tab already groups by state
+    city:   activeTab !== 'by-city',    // City-wise tab already groups by city
+    providerSearch: activeTab === 'by-provider' || activeTab === 'overview',
+  };
+
+  const providerMatches = useMemo(() => {
+    if (!providerQuery.trim()) return [];
+    const q = providerQuery.toLowerCase();
+    return options.providers.filter((p) => (p.name || '').toLowerCase().includes(q)).slice(0, 8);
+  }, [providerQuery, options.providers]);
 
   return (
     <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem 1rem' }}>
-      <div style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)', borderRadius: '16px', padding: '2rem', color: 'white', marginBottom: '2rem' }}>
+      <div style={{ background: 'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)', borderRadius: '16px', padding: '2rem', color: 'white', marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 'bold', marginBottom: '0.5rem' }}>📊 Admin Reports</h1>
         <p style={{ opacity: 0.9 }}>State, city, provider and service-wise insights for sector improvement</p>
       </div>
@@ -72,7 +135,8 @@ const AdminReports = () => {
         {TABS.map((t) => (
           <button key={t.key} onClick={() => navigate(t.path)}
             style={{
-              padding: '0.5rem 1.25rem', borderRadius: '8px', cursor: 'pointer', fontWeight: activeTab === t.key ? 'bold' : 'normal',
+              padding: '0.5rem 1.25rem', borderRadius: '8px', cursor: 'pointer',
+              fontWeight: activeTab === t.key ? 'bold' : 'normal',
               backgroundColor: activeTab === t.key ? '#2563eb' : 'transparent',
               color: activeTab === t.key ? 'white' : '#1e293b',
               border: activeTab === t.key ? 'none' : '1px solid #e5e7eb',
@@ -82,9 +146,78 @@ const AdminReports = () => {
         ))}
       </div>
 
-      {/* Active filter summary (driven by top bar) */}
-      <div style={{ fontSize: '0.8rem', color: '#6b7280', marginBottom: '1.5rem' }}>
-        Range: <strong>{range}</strong> · Tag: <strong>{tag}</strong> · State: <strong>{state}</strong> · City: <strong>{city}</strong>
+      {/* Per-tab filter row */}
+      <div style={{ background: '#fff', border: '1px solid #e5e9f2', borderRadius: 12, padding: '12px 14px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: '1.5rem' }}>
+        {show.range && (
+          <>
+            <span style={{ fontSize: 12, color: '#687386', fontWeight: 600 }}>RANGE</span>
+            {RANGES.map((r) => (
+              <button key={r.key} onClick={() => setParam('range', r.key === '30d' ? null : r.key)}
+                style={{
+                  padding: '6px 12px', borderRadius: 999, cursor: 'pointer', fontSize: 12.5,
+                  backgroundColor: range === r.key ? '#10b981' : '#f3f4f6',
+                  color: range === r.key ? 'white' : '#374151',
+                  border: 'none',
+                }}>
+                {r.label}
+              </button>
+            ))}
+            <span style={{ width: 1, height: 22, background: '#e5e9f2', margin: '0 4px' }} />
+          </>
+        )}
+
+        {show.tag && (
+          <select value={tag} onChange={(e) => setParam('tag', e.target.value)} style={ctrl}>
+            <option value="all">All Tags</option>
+            {options.tags.map((t) => <option key={t} value={t}>{TAG_LABELS[t] || t}</option>)}
+          </select>
+        )}
+
+        {show.state && (
+          <select value={state} onChange={(e) => setParam('state', e.target.value)} style={ctrl}>
+            <option value="">All States</option>
+            {options.states.map((s) => <option key={s} value={s}>{s.replace(/\b\w/g, (c) => c.toUpperCase())}</option>)}
+          </select>
+        )}
+
+        {show.city && (
+          <select value={city} onChange={(e) => setParam('city', e.target.value)} style={ctrl}>
+            <option value="">All Cities</option>
+            {options.cities.map((c) => <option key={c} value={c}>{c.replace(/\b\w/g, (x) => x.toUpperCase())}</option>)}
+          </select>
+        )}
+
+        {show.providerSearch && (
+          <div style={{ position: 'relative', minWidth: 200 }}>
+            <input
+              type="text"
+              placeholder="Search provider…"
+              value={providerQuery}
+              onChange={(e) => setProviderQuery(e.target.value)}
+              style={{ ...ctrl, width: '100%' }}
+            />
+            {providerId && (
+              <span style={{ position: 'absolute', right: 8, top: 8, fontSize: 11, color: '#2563eb' }}>●</span>
+            )}
+            {providerMatches.length > 0 && (
+              <div style={{ position: 'absolute', top: '110%', left: 0, right: 0, background: '#fff', border: '1px solid #e5e9f2', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,.08)', zIndex: 10, maxHeight: 200, overflow: 'auto' }}>
+                {providerMatches.map((p) => (
+                  <div key={p._id} onClick={() => { setParam('providerId', p._id); setProviderQuery(p.name); }}
+                    style={{ padding: '8px 10px', cursor: 'pointer', borderBottom: '1px solid #f1f5f9', fontSize: 13 }}
+                    onMouseEnter={(e) => { e.currentTarget.style.background = '#f8fafc'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = '#fff'; }}>
+                    {p.name} <span style={{ color: '#9ca3af', fontSize: 11 }}>· {p.type}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <button onClick={resetFilters}
+          style={{ marginLeft: 'auto', padding: '8px 12px', border: '1px solid #dce2ed', background: '#fff', borderRadius: 8, fontSize: 12, cursor: 'pointer', fontWeight: 600, color: '#475569' }}>
+          Reset
+        </button>
       </div>
 
       {loading && <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>Loading…</div>}
@@ -121,7 +254,7 @@ const AdminReports = () => {
       {!loading && !error && data && activeTab === 'by-tag' && (
         <Table headers={['Service Tag', 'Bookings', 'Revenue', 'Avg Value', 'Cancelled']}
           rows={(data.rows || []).map((r) => [
-            <b style={{ textTransform: 'capitalize' }}>{r.tag}</b>, fmtNum(r.bookings), fmtCur(r.revenue), fmtCur(r.avgValue),
+            <b style={{ textTransform: 'capitalize' }}>{TAG_LABELS[r.tag] || r.tag}</b>, fmtNum(r.bookings), fmtCur(r.revenue), fmtCur(r.avgValue),
             <span style={{ color: r.cancelled > 0 ? '#dc2626' : '#6b7280' }}>{fmtNum(r.cancelled)}</span>,
           ])} empty="No data for this range" />
       )}
