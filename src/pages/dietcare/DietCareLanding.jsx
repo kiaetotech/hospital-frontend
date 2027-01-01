@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { getDietCarePlans } from '../../services/api'; // public, admin-configured plans
+import { Link, useNavigate } from 'react-router-dom';
+import { getDietCarePlans, getDietCareMembership } from '../../services/api';
 
 // Only used while the plans request is in flight or if it fails.
 // Never shown as authoritative pricing.
@@ -312,6 +312,26 @@ export default function DietCareLanding() {
   const [trialConfig, setTrialConfig] = useState(null);
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user') || '{}'); } catch { return {}; } }, []);
   const isLoggedIn = Boolean(user?.name || user?.email || user?.role);
+    const navigate = useNavigate();
+  const [membership, setMembership] = useState(null);
+  const [checkingMembership, setCheckingMembership] = useState(isLoggedIn);
+
+  useEffect(() => {
+    if (!isLoggedIn) { setCheckingMembership(false); return; }
+    let alive = true;
+    getDietCareMembership()
+      .then(r => { if (alive) setMembership(r?.data?.data || null); })
+      .catch(() => {})
+      .finally(() => { if (alive) setCheckingMembership(false); });
+    return () => { alive = false; };
+  }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (!isLoggedIn || checkingMembership) return;
+    const active = membership && ['active', 'trial'].includes(membership.status)
+      && (!membership.expiresAt || new Date(membership.expiresAt) >= new Date());
+    if (active) navigate('/dietcare/dashboard', { replace: true });
+  }, [isLoggedIn, checkingMembership, membership, navigate]);
 
   useEffect(() => {
     let alive = true;
@@ -375,9 +395,9 @@ export default function DietCareLanding() {
 
         <div className="dc-header-actions">
           {isLoggedIn ? (
-            <Link to="/dietcare/dashboard" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
-  	Go to DietCare
-	</Link>
+              <Link to="/dietcare/dashboard" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
+              My DietCare Dashboard
+            </Link>
           ) : (
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-login">Login</Link>
