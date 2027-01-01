@@ -401,7 +401,7 @@ export default function DietCareLanding() {
           ) : (
             <>
               <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-login">Login</Link>
-              <Link to="/register" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
+                   <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-button dc-button-small">
                 Get Started
               </Link>
             </>
@@ -419,8 +419,8 @@ export default function DietCareLanding() {
             daily routine, regional tastes and budget.
           </p>
           <div className="dc-actions">
-            <Link to="/register" onClick={() => setMenuOpen(false)} className="dc-button" data-cta="hero-register">Create My Meal Plan →</Link>
-            <Link to={trialConfig?.enabled ? '/register?trial=1' : '/register'} onClick={() => setMenuOpen(false)} className="dc-button dc-button-trial" data-cta="hero-trial">{trialConfig?.enabled ? `Start ${trialConfig.durationDays}-day free trial` : 'Create your account'}</Link>
+           <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-button" data-cta="hero-register">Create My Meal Plan →</Link>
+            <Link to={trialConfig?.enabled ? '/login?trial=1' : '/login'} onClick={() => setMenuOpen(false)} className="dc-button dc-button-trial" data-cta="hero-trial">{trialConfig?.enabled ? `Start ${trialConfig.durationDays}-day free trial` : 'Create your account'}</Link>
           </div>
           <div className="dc-trust-points">
             <span>✓ Indian food focused</span>
@@ -640,7 +640,7 @@ export default function DietCareLanding() {
                 <h3>{p.label}</h3>
                 <strong>₹{p.amount.toLocaleString('en-IN')}</strong>
                 <span>{p.duration}</span>
-                <Link to="/register" onClick={() => setMenuOpen(false)} className="dc-button dc-price-button">
+                  <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-button dc-price-button">
                   Get Started
                 </Link>
               </article>
@@ -701,7 +701,7 @@ export default function DietCareLanding() {
       <section className="dc-final-cta">
         <h2>Your Journey Towards Better Nutrition Starts Here.</h2>
         <p>Create your DietCare account and explore personalised meal planning.</p>
-        <Link to="/register" onClick={() => setMenuOpen(false)} className="dc-button dc-cta-button" data-cta="final-register">
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="dc-button dc-cta-button" data-cta="final-register">
           Get Started →
         </Link>
         <div className="dc-cta-reassure">

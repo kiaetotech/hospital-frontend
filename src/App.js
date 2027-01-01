@@ -107,6 +107,7 @@ import PharmacyLogin from './pages/homeopathy/PharmacyLogin';
 // LEGAL PAGES
 // ============================================
 import TermsAndConditions from './pages/TermsAndConditions';
+import StaticLegalPage from './pages/StaticLegalPage';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import RefundPolicy from './pages/RefundPolicy';
 
@@ -387,6 +388,11 @@ function App() {
 
           {/* LEGAL PAGES */}
           <Route path="/terms" element={<TermsAndConditions />} />
+          <Route path="/about" element={<StaticLegalPage page="about" />} />
+          <Route path="/contact" element={<StaticLegalPage page="contact" />} />
+          <Route path="/privacy-policy" element={<StaticLegalPage page="privacy" />} />
+          <Route path="/nutrition-disclaimer" element={<StaticLegalPage page="nutrition-disclaimer" />} />
+          <Route path="/refund-policy" element={<StaticLegalPage page="refund-policy" />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/refund" element={<RefundPolicy />} />
 
