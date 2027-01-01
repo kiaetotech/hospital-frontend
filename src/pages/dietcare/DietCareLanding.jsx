@@ -29,7 +29,7 @@ const landingStyles = `
     background:#fff;
     font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
     line-height:1.65;
-    overflow:hidden;
+    overflow-x:hidden;
   }
   .dc-public, .dc-public * { box-sizing:border-box; }
   .dc-public a { text-decoration:none; }
