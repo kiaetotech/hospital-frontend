@@ -38,7 +38,7 @@ const AdminLayout = ({ children, filters = null, onFiltersChange = null }) => {
       />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <AdminTopBar adminData={adminData} />
-        <AdminFilterBar />
+        {!location.pathname.startsWith('/admin/reports') && <AdminFilterBar />}
         <main style={{ flex: 1, padding: '22px', maxWidth: 1600, width: '100%', margin: '0 auto' }}>
           {children}
         </main>
